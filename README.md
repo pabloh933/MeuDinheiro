@@ -1,2 +1,0 @@
-# MeuDinheiro
-para finaceiro
