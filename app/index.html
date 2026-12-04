@@ -354,17 +354,39 @@ b.n[style],.panel>header>b.n{font-family:var(--mono);letter-spacing:-.05em}.pbar
  .car .sl{transition:opacity .35s var(--ease),scale .35s var(--ease)}.car .sl[inert]{opacity:.25;scale:.96}
 }
 @media(prefers-reduced-motion:no-preference) and (hover:hover){.car:hover .bar i{animation-play-state:paused}}
+
+/* Pessoas: quem está usando e troca */
+.who{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%;text-align:left}.who .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who svg{width:13px;height:13px;flex:none;opacity:.7}
+.face{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-content:center;background:var(--fc);color:#17191E;font:700 12px/1 var(--sans)}
+.brand .who{margin:3px 0 0 -4px;padding:2px 8px 2px 4px;border-radius:99px;color:#C5CEDA;font-size:13px;max-width:170px}.brand .who:hover{background:#ffffff1a;color:#fff}.brand .who .nm,.brand .who .face{font-size:13px;color:inherit}.brand .who .face{color:#17191E;width:20px;height:20px;font-size:11.5px}
+.mtop .who{flex:1;width:auto!important;height:44px;display:flex!important;place-content:normal;margin:0 2px 0 6px;font-size:15px;font-weight:600;border-radius:14px!important}.mtop .who .face{width:26px;height:26px;font-size:13px}
+.note{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--r2);background:var(--green-bg);margin-bottom:18px}.note svg{color:var(--green);margin-top:2px}
+.persons{display:grid;gap:10px}.person{display:flex;align-items:center;gap:13px;padding:13px 15px;border-radius:var(--r2);background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line)}.person.on{box-shadow:inset 0 0 0 2px var(--green)}.person .face{width:42px;height:42px;font-size:18px}.person .grow{min-width:0}
+@media(min-width:761px) and (max-width:1180px){.brand>div:last-child{display:block}.brand .bizname,.brand .who .nm,.brand .who svg{display:none}.brand .who{margin:0;padding:6px}.brand .who .face{width:28px;height:28px;font-size:14px}.brand{gap:4px}}
+@media(min-width:1181px) and (max-width:1330px){.util .cloudbt[data-s]{width:44px;justify-content:center;padding:0;gap:0}.util .cloudbt span{display:none}.util .cloudbt::after{left:calc(50% + 3px)!important}.nav button{padding:0 11px}.side{gap:12px}}
+@media(min-width:761px) and (max-width:880px){.side{gap:6px;padding-inline:14px}.nav button{padding:0 9px;font-size:13.5px}.util button{width:36px}}
+
+/* Quem está usando? */
+#gate{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;background:var(--bg);overflow:auto}#gate[open]{display:grid;place-items:center}#gate::backdrop{background:var(--bg)}
+.gatein{padding:24px 18px;display:grid;gap:22px;justify-items:center;text-align:center;max-width:900px}.gatein h1{font-size:clamp(27px,4.6vw,44px)}.gatein p{color:var(--mute)}.gatein .row{justify-content:center}
+.faces{display:flex;flex-wrap:wrap;gap:20px 26px;justify-content:center;margin:10px 0}.faces button{display:grid;gap:12px;justify-items:center;width:132px;border-radius:26px;padding:8px;color:var(--mute);transition:color .2s,scale .35s var(--spring)}.faces b{font-weight:500;font-size:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.faces .face{width:112px;height:112px;border-radius:30px;font-size:46px;transition:box-shadow .2s}.faces .plus{background:transparent;color:var(--mute);box-shadow:inset 0 0 0 2px var(--line2)}.faces .plus svg{width:34px;height:34px}
+.faces button:hover,.faces button:focus-visible,.faces [aria-current]{color:var(--ink)}.faces button:hover .face,.faces [aria-current] .face{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}.faces button:hover .plus{box-shadow:inset 0 0 0 2px var(--ink)}.faces button:active{scale:.95}
+.colors{display:flex;gap:12px;flex-wrap:wrap}.colors button{width:44px;height:44px;border-radius:50%;background:var(--fc)}.colors [aria-checked=true]{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--ink)}
+@media(max-width:760px){.faces{gap:16px 10px}.faces button{width:128px}.faces .face{width:96px;height:96px;font-size:40px}}
+@media(prefers-reduced-motion:no-preference){#gate[open] .faces button{animation:campo .5s both var(--ease);animation-delay:calc(sibling-index()*60ms)}.faces button:hover{scale:1.06}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<div class="mtop"><div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div><b class="bizname"></b><button type="button" class="cloudbt" onclick="Cloud.panel()"></button><button type="button" class="eyebt" onclick="toggleHide()"></button><button type="button" onclick="openCmd()" aria-label="Buscar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.5 15.5L21 21"/></svg></button><button type="button" onclick="formSettings()" aria-label="Ajustes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3M13 4v4M7 10v4M13 16v4"/></svg></button></div>
+<div class="mtop"><div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button type="button" class="who" onclick="Cloud.gate()"></button><button type="button" class="cloudbt" onclick="Cloud.panel()"></button><button type="button" class="eyebt" onclick="toggleHide()"></button><button type="button" onclick="openCmd()" aria-label="Buscar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.5 15.5L21 21"/></svg></button><button type="button" onclick="formSettings()" aria-label="Ajustes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3M13 4v4M7 10v4M13 16v4"/></svg></button></div>
 <div class="shell">
-<aside class="side"><div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div><b class="bizname"></b><span>Finanças da família</span></div></div><nav class="nav" id="nav" aria-label="Principal"></nav><div class="util"><button type="button" class="cloudbt" onclick="Cloud.panel()"></button><button type="button" class="eyebt" onclick="toggleHide()"></button><button type="button" onclick="openCmd()" title="Buscar (Ctrl K)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.5 15.5L21 21"/></svg>Buscar<kbd>Ctrl K</kbd></button><button type="button" onclick="toggleTheme(event)" title="Mudar tema"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>Mudar tema</button><button type="button" onclick="formSettings()" title="Ajustes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3M13 4v4M7 10v4M13 16v4"/></svg>Ajustes</button></div></aside>
+<aside class="side"><div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div><b class="bizname"></b><button type="button" class="who" onclick="Cloud.gate()"></button></div></div><nav class="nav" id="nav" aria-label="Principal"></nav><div class="util"><button type="button" class="cloudbt" onclick="Cloud.panel()"></button><button type="button" class="eyebt" onclick="toggleHide()"></button><button type="button" onclick="openCmd()" title="Buscar (Ctrl K)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.5 15.5L21 21"/></svg>Buscar<kbd>Ctrl K</kbd></button><button type="button" onclick="toggleTheme(event)" title="Mudar tema"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>Mudar tema</button><button type="button" onclick="formSettings()" title="Ajustes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3M13 4v4M7 10v4M13 16v4"/></svg>Ajustes</button></div></aside>
 <main id="app"></main>
 </div>
 <button type="button" class="fab" id="fab" onclick="newItem()" aria-label="Adicionar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
 <dialog id="sheet"></dialog>
+<dialog id="gate" aria-label="Quem está usando?"></dialog>
 <dialog id="cmd" aria-label="Busca rápida"></dialog>
 <dialog id="view"></dialog>
 <dialog id="ask"></dialog>
@@ -374,11 +396,11 @@ b.n[style],.panel>header>b.n{font-family:var(--mono);letter-spacing:-.05em}.pbar
 <script>
 /* ========== Dados ========== */
 let S={};
-function loadData(){try{const raw=localStorage.getItem('md_data');if(raw)S=JSON.parse(raw)}catch(e){}}
+function loadData(){try{const raw=localStorage.getItem(People.key('md_data'));if(raw)S=JSON.parse(raw)}catch(e){}}
 loadData();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{if(dead)return;undoFn=null;try{localStorage.setItem('md_data',JSON.stringify(S));Cloud.changed()}catch(e){toast('Não foi possível salvar. Exporte um backup e libere espaço no navegador.',true)}};
+const save=()=>{if(dead)return;undoFn=null;try{localStorage.setItem(People.key('md_data'),JSON.stringify(S));Cloud.changed()}catch(e){toast('Não foi possível salvar. Exporte um backup e libere espaço no navegador.',true)}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -706,7 +728,7 @@ function notesHTML(){
  return `<div class="notes" aria-hidden="true">${NOTAS.map(([x,w,d,o],k)=>`<i style="--x:${x}%;--w:${w}px;--o:${o};--d:${d}s;--g:${(6.5+k%5*1.3).toFixed(1)}s;--a:${-(s+k*d*.618).toFixed(2)}s"><b class="nota"></b></i>`).join('')}</div>`;
 }
 /* Carrossel do que falta pagar: atrasadas primeiro, depois pelo vencimento. */
-Object.assign(ICONS,{pause:'<path d="M8 5v14M16 5v14"/>',play:'<path d="M7 4l12 8-12 8z"/>'});
+Object.assign(ICONS,{swap:'<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>',pause:'<path d="M8 5v14M16 5v14"/>',play:'<path d="M7 4l12 8-12 8z"/>'});
 let carId='',carAt=0,carHold=false;
 function carList(){
  const T=today(),far=addDays(T,45),got=new Set();
@@ -1115,10 +1137,10 @@ function openCmd(){
 
 /* ========== Ajustes e backup ========== */
 function applyTheme(){if(!S.meta.fosco){S.meta.fosco=1;S.meta.theme='dark'}const t=S.meta.theme,dark=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';applyMov()}
-function keepSettings(){Object.assign(S.meta,{name:val('#sB'),theme:$('#sT').value,mov:$('#sM').value});save();applyTheme()}
+function keepSettings(){Object.assign(S.meta,{name:val('#sB'),theme:$('#sT').value,mov:$('#sM').value});Cloud.rename(S.meta.name);save();applyTheme()}
 function formSettings(){
- const m=S.meta,kb=Math.round((localStorage.getItem('md_data')||'').length/1024);
- openSheet({title:'Ajustes',body:inp('sB','Seu nome',m.name)+seg('sT','Aparência',{auto:'Automática',light:'Clara',dark:'Escura'},m.theme||'auto')+seg('sM','Animações',{auto:'Como no aparelho',on:'Ligadas',off:'Desligadas'},m.mov||'auto',{hint:matchMedia('(prefers-reduced-motion:reduce)').matches?'Este aparelho está com as animações desligadas.':''})+`<div class="fs"><h3>Organização</h3><div class="row wrap">${btn('Categorias','keepSettings();formCats()',{i:'edit'})}</div></div><div class="fs"><h3>Aplicativo e nuvem</h3><div class="row wrap">${btn('Nuvem','keepSettings();Cloud.panel()',{i:'cloud'})}${isInstalled()?'':btn('Instalar o app','installApp()',{i:'down'})}</div></div><div class="fs"><h3>Backup</h3><p class="small mute" style="margin-bottom:10px">${Cloud.on?'Os dados ficam neste aparelho e na sua conta':'Os dados ficam só neste navegador'} (${kb.toLocaleString('pt-BR')} KB usados). ${m.lastBackup?'Último backup: '+dbr(m.lastBackup)+'.':'Nenhum backup feito.'}</p><div class="row wrap">${btn('Exportar backup','backup()',{i:'down'})}${btn('Importar backup',"$('#restoreFile').click()",{i:'up'})}<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></div></div><div class="fs hide-m"><h3>Atalhos do teclado</h3><p class="small"><kbd>Ctrl K</kbd> buscar &nbsp; <kbd>N</kbd> novo &nbsp; <kbd>1</kbd> a <kbd>6</kbd> trocar de tela &nbsp; <kbd>Esc</kbd> fechar</p></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Cancelar</button><button type="button" class="btn pri" data-primary onclick="keepSettings();closeSheet();render();toast('Ajustes salvos.')">Salvar ajustes</button>`});
+ const m=S.meta,kb=Math.round((localStorage.getItem(People.key('md_data'))||'').length/1024);
+ openSheet({title:'Ajustes',body:inp('sB','Seu nome',m.name)+seg('sT','Aparência',{auto:'Automática',light:'Clara',dark:'Escura'},m.theme||'auto')+seg('sM','Animações',{auto:'Como no aparelho',on:'Ligadas',off:'Desligadas'},m.mov||'auto',{hint:matchMedia('(prefers-reduced-motion:reduce)').matches?'Este aparelho está com as animações desligadas.':''})+`<div class="fs"><h3>Organização</h3><div class="row wrap">${btn('Categorias','keepSettings();formCats()',{i:'edit'})}</div></div><div class="fs"><h3>Aplicativo e nuvem</h3><div class="row wrap">${btn('Perfis','keepSettings();Cloud.manage()',{i:'users'})}${btn('Nuvem','keepSettings();Cloud.panel()',{i:'cloud'})}${isInstalled()?'':btn('Instalar o app','installApp()',{i:'down'})}</div></div><div class="fs"><h3>Backup</h3><p class="small mute" style="margin-bottom:10px">${Cloud.on?'Os dados ficam neste aparelho e na sua conta':'Os dados ficam só neste navegador'} (${kb.toLocaleString('pt-BR')} KB usados). ${m.lastBackup?'Último backup: '+dbr(m.lastBackup)+'.':'Nenhum backup feito.'}</p><div class="row wrap">${btn('Exportar backup','backup()',{i:'down'})}${btn('Importar backup',"$('#restoreFile').click()",{i:'up'})}<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></div></div><div class="fs hide-m"><h3>Atalhos do teclado</h3><p class="small"><kbd>Ctrl K</kbd> buscar &nbsp; <kbd>N</kbd> novo &nbsp; <kbd>1</kbd> a <kbd>6</kbd> trocar de tela &nbsp; <kbd>Esc</kbd> fechar</p></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Cancelar</button><button type="button" class="btn pri" data-primary onclick="keepSettings();closeSheet();render();toast('Ajustes salvos.')">Salvar ajustes</button>`});
 }
 async function backup(){
  S.meta.lastBackup=today();const name='meu-dinheiro-backup-'+today()+'.json',file=new File([JSON.stringify({app:'meu-dinheiro',...S})],name,{type:'application/json'});
@@ -1129,10 +1151,10 @@ async function backup(){
 async function restoreBackup(input){
  const file=input.files[0];if(!file)return;let d;
  try{d=JSON.parse(await file.text());if(d.app!=='meu-dinheiro'||!Array.isArray(d.txs)||!dataOk(d))throw Error()}catch(e){toast('Arquivo inválido ou de outro aplicativo.',true);return}finally{input.value=''}
- if(!await ask({title:'Substituir os dados atuais?',text:'Tudo será trocado pelo conteúdo do backup.'+(Cloud.on?'\nA troca vale também para a nuvem e os outros aparelhos.':''),ok:'Substituir',danger:1}))return;
- delete d.app;if(d.meta&&typeof d.meta==='object'){delete d.meta.syncGen;delete d.meta.syncUid}const link=Cloud.tag();
- try{localStorage.setItem('md_data',JSON.stringify(d))}catch(e){save();toast('Não há espaço para restaurar o backup. Nada foi alterado.',true);return}
- S=d;migrate();Object.assign(S.meta,link);save();applyTheme();closeSheet();render();toast('Backup restaurado.');
+ if(!await ask({title:'Substituir os dados atuais?',text:'Os dados do perfil em uso agora serão trocados pelo conteúdo do backup. Os outros perfis não mudam.'+(Cloud.on?'\nA troca vale também para a nuvem e os outros aparelhos.':''),ok:'Substituir',danger:1}))return;
+ delete d.app;if(d.meta&&typeof d.meta==='object'){delete d.meta.syncGen;delete d.meta.syncUid;delete d.meta.syncMail}const link=Cloud.tag();
+ try{localStorage.setItem(People.key('md_data'),JSON.stringify(d))}catch(e){save();toast('Não há espaço para restaurar o backup. Nada foi alterado.',true);return}
+ S=d;migrate();Object.assign(S.meta,link);{const p=People.get(People.cur);if(p&&p.name)S.meta.name=p.name}save();applyTheme();closeSheet();render();toast('Backup restaurado.');
 }
 
 /* ========== Movimento e gestos ========== */
