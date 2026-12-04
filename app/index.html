@@ -338,6 +338,22 @@ b.n[style],.panel>header>b.n{font-family:var(--mono);letter-spacing:-.05em}.pbar
 .cloudbt[data-s=go]::after{content:'↑'!important;background:#8FAAD2!important}.cloudbt[data-s=warn]::after{content:'!'!important;background:#D9A94F!important}.cloudbt[data-s=bad]::after{content:'!'!important;background:#E5847D!important}
 @media(min-width:1181px){.util .cloudbt[data-s]{width:172px;justify-content:flex-start;padding:0 12px;border-radius:14px;gap:12px;font-size:13px}.util .cloudbt::after{left:23px!important}.util .cloudbt span{min-width:0}
 .util .cloudbt[data-s=""]::after{content:none}}
+
+/* Carrossel de contas a pagar */
+.car{padding:16px 0 24px!important;min-width:0}.calmo .inf,.car .inf{color:#53607C;margin-top:3px}.cartop{display:flex;justify-content:space-between;gap:10px;padding:0 22px 10px;margin-bottom:12px;border-bottom:1px dashed #B9B69F;font-size:13.5px;color:#53607C}.cartop b{color:#0E1830}
+.cartrack{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y}.cartrack::-webkit-scrollbar{display:none}.cartrack:focus-visible{outline:2px solid currentColor;outline-offset:-3px;border-radius:12px}
+.car .sl{flex:0 0 100%;min-width:0;padding:0 22px;scroll-snap-align:start;scroll-snap-stop:always}.car .sl .when{border:0!important;padding:0}.car strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:6px}
+.tag{font-size:12px;font-weight:500;padding:3px 10px;border-radius:99px;background:#00000012;color:#53607C}.sl.late .inf b{color:#A8322D}.sl.soon .inf b{color:#8A4A08}.sl .inf b{font-weight:600}
+.carnav{display:flex;align-items:center;gap:2px;padding:12px 12px 0 14px}.carnav .pos{min-width:62px;text-align:center;font-size:13px;color:#53607C}.carnav .btn.bare,.carnav .btn.bare:hover{border-color:transparent!important}.carnav .btn.bare{background:none!important}
+.carnav .bar{flex:1;height:3px;margin:0 8px;border-radius:3px;background:#00000018;overflow:hidden}.carnav .bar i{display:block;height:100%;width:100%;border-radius:3px;background:#36557F;transform:scaleX(0);transform-origin:0 50%}
+:root[data-theme=dark] .car .inf,:root[data-theme=dark] .calmo .inf,:root[data-theme=dark] .cartop,:root[data-theme=dark] .carnav .pos{color:var(--mute)}:root[data-theme=dark] .cartop{border-color:#424C5A}:root[data-theme=dark] .cartop b{color:var(--ink)}:root[data-theme=dark] .tag{background:#ffffff12;color:#B6C0CE}:root[data-theme=dark] .sl.late .inf b{color:var(--red)}:root[data-theme=dark] .sl.soon .inf b{color:var(--orange)}:root[data-theme=dark] .carnav .bar{background:#ffffff1c}:root[data-theme=dark] .carnav .bar i{background:#8FAAD2}:root[data-theme=dark] .carnav .btn{color:#C9D1DC}
+@media(max-width:760px){.car .sl{padding:0 20px}.cartop{padding-inline:20px}}
+@media(prefers-reduced-motion:no-preference){
+ .carnav .bar i{animation:enche var(--t,6s) linear both}@keyframes enche{to{transform:scaleX(1)}}
+ .car.off .bar i,.car:has(:focus-visible) .bar i,html:has(dialog[open]) .bar i{animation-play-state:paused}.car.off .bar i{animation:none}
+ .car .sl{transition:opacity .35s var(--ease),scale .35s var(--ease)}.car .sl[inert]{opacity:.25;scale:.96}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){.car:hover .bar i{animation-play-state:paused}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -669,7 +685,7 @@ function draw(){
  paintEye();
  document.title=TABS[tab][0]+' · Meu Dinheiro';
  $('#app').innerHTML={painel:vPainel,contas:vContas,extrato:vExtrato,cartoes:vCartoes,dividas:vDividas,plano:vPlano}[tab]();
- wireArea();Cloud.paint();
+ wireArea();wireCar();Cloud.paint();
 }
 function paintEye(){document.documentElement.dataset.hide=S.meta.hide?'1':'';document.querySelectorAll('.eyebt').forEach(b=>{b.setAttribute('aria-pressed',!!S.meta.hide);b.innerHTML=ico(S.meta.hide?'eyeoff':'eye')+`<span>${S.meta.hide?'Mostrar valores':'Ocultar valores'}</span>`;b.title=S.meta.hide?'Mostrar valores':'Ocultar valores';b.setAttribute('aria-label',S.meta.hide?'Mostrar valores':'Ocultar valores')});}
 function go(t){tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();scrollTo(0,0)}
@@ -689,10 +705,47 @@ function notesHTML(){
  const s=performance.now()/1000;
  return `<div class="notes" aria-hidden="true">${NOTAS.map(([x,w,d,o],k)=>`<i style="--x:${x}%;--w:${w}px;--o:${o};--d:${d}s;--g:${(6.5+k%5*1.3).toFixed(1)}s;--a:${-(s+k*d*.618).toFixed(2)}s"><b class="nota"></b></i>`).join('')}</div>`;
 }
+/* Carrossel do que falta pagar: atrasadas primeiro, depois pelo vencimento. */
+Object.assign(ICONS,{pause:'<path d="M8 5v14M16 5v14"/>',play:'<path d="M7 4l12 8-12 8z"/>'});
+let carId='',carAt=0,carHold=false;
+function carList(){
+ const T=today(),far=addDays(T,45),got=new Set();
+ return pendings(addDays(T,370)).filter(t=>{if(t.type!=='out')return false;const k=t.debtId;if(t.date<=far){if(k)got.add(k);return true}if(k&&!got.has(k)){got.add(k);return true}return false}).slice(0,30);
+}
+const dueTxt=d=>{const n=daysBetween(today(),d);return n<0?(n===-1?'Venceu ontem':'Venceu há '+-n+' dias'):n===0?'Vence hoje':n===1?'Vence amanhã':'Vence em '+n+' dias'};
+function carHTML(){
+ const L=carList(),T=today();
+ if(!L.length)return S.accounts.length?`<div class="next calmo"><div class="sl"><strong>Nada para pagar agora</strong><div class="inf">Quando você lançar uma conta, ela aparece aqui.</div><div class="row wrap">${sbtn('Lançar conta','formTx({done:false})','plus','pri')}</div></div></div>`:'';
+ const many=L.length>1;
+ return `<div class="next car" role="group" aria-roledescription="carrossel" aria-label="Contas a pagar">${many?`<div class="cartop"><b>O que pagar</b><span>${L.length} a pagar, da mais urgente</span></div>`:''}<div class="cartrack" ${many?'tabindex="0" aria-label="Contas a pagar, use as setas"':''}>${L.map((t,i)=>{const n=daysBetween(T,t.date),c=n<0?'late':n<=3?'soon':'',kind=t.isInv?'Cartão':t.debtId?'Dívida':'Conta';return `<div class="sl ${c}" data-id="${t.id}" role="group" aria-roledescription="item" aria-label="${i+1} de ${L.length}"><div class="when"><b class="n">${brl(t.value)}</b><span class="tag">${kind}</span></div><strong title="${esc(t.desc)}">${esc(t.desc)}</strong><div class="inf"><b>${dueTxt(t.date)}</b> · ${dsh(t.date)}</div><div class="row wrap">${sbtn('Pagar',`settle('${t.id}')`,'check','pri')}${t.isInv?sbtn('Ver fatura',`openInv('${t.c.id}','${t.inv}')`,'card'):t.debtId?sbtn('Ver dívida',"navTo('dividas')",'chain'):sbtn('Ver contas',"navTo('contas')",'cal')}</div></div>`}).join('')}</div>${many?`<div class="carnav">${ibtn('Conta anterior','carGo(-1,1)','left')}<span class="pos n" aria-hidden="true">1 de ${L.length}</span>${ibtn('Próxima conta','carGo(1,1)','right')}<i class="bar"><i></i></i><button type="button" class="btn ic sm bare carpp" onclick="carToggle()"></button></div>`:''}</div>`;
+}
+const carParts=()=>{const c=document.querySelector('.car');if(!c)return null;const track=c.querySelector('.cartrack');return{c,track,sl:[...track.children]}};
+function carPaint(){
+ const p=carParts(),b=p&&p.c.querySelector('.carpp');if(!b)return;const off=!!S.meta.carOff;
+ p.c.classList.toggle('off',off);b.innerHTML=ico(off?'play':'pause');b.setAttribute('aria-label',off?'Girar sozinho':'Parar de girar');b.title=off?'Girar sozinho':'Parar de girar';
+}
+function carToggle(){S.meta.carOff=!S.meta.carOff;save();carPaint();carBar()}
+function carBar(slow){const p=carParts(),b=p&&p.c.querySelector('.bar');if(!b)return;b.innerHTML=`<i style="--t:${slow?14:6}s"></i>`;b.firstChild.onanimationend=()=>carGo(1)}
+// by=1: a pessoa mexeu; espera mais antes de girar sozinho de novo.
+function carGo(n,by){
+ const p=carParts();if(!p||p.sl.length<2)return;carHold=!!by;const i=(carAt+n+p.sl.length)%p.sl.length;
+ p.track.scrollTo({left:p.sl[i].offsetLeft-p.sl[0].offsetLeft,behavior:calm()?'auto':'smooth'});if(by||i===carAt)carBar(by);
+}
+function wireCar(){
+ const p=carParts();if(!p)return;const {c,track,sl}=p,pos=c.querySelector('.pos');
+ const mark=i=>{carAt=i;carId=sl[i].dataset.id;sl.forEach((s,k)=>{s.inert=k!==i});if(pos)pos.textContent=`${i+1} de ${sl.length}`};
+ // Depois de pagar, continua na mesma posição da fila; se a conta ainda existe, volta para ela.
+ const j=sl.findIndex(s=>s.dataset.id===carId),i=j>=0?j:carId?Math.min(carAt,sl.length-1):0;
+ mark(i);track.scrollLeft=sl[i].offsetLeft-sl[0].offsetLeft;if(sl.length<2)return;
+ let stop;track.onscroll=()=>{clearTimeout(stop);stop=setTimeout(()=>{if(!track.isConnected)return;const k=Math.min(Math.max(Math.round(track.scrollLeft/track.clientWidth),0),sl.length-1);if(k!==carAt){mark(k);carBar(carHold)}carHold=false},90)};
+ track.addEventListener('pointerdown',()=>{carHold=true},{passive:true});
+ track.onkeydown=e=>{const n={ArrowLeft:-1,ArrowRight:1}[e.key];if(n&&e.target===track){e.preventDefault();carGo(n,1)}};
+ carPaint();carBar();
+}
 function vPainel(){
- const T=today(),M=T.slice(0,7),h=new Date().getHours(),hi=h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite',bal=totalBal(),end=mEnd(M),P=pendings(end).filter(t=>!t.accountId||counts(t.accountId)),out=sum(P.filter(t=>t.type==='out')),inn=sum(P.filter(t=>t.type==='in')),free=cents(bal+inn-out),late=P.filter(t=>t.type==='out'&&t.date<T),debts=cents(S.debts.reduce((n,d)=>n+debtBal(d),0)),ms=monthSum(M),nx=pendings(addDays(T,45)).filter(t=>t.type==='out')[0];
+ const T=today(),M=T.slice(0,7),h=new Date().getHours(),hi=h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite',bal=totalBal(),end=mEnd(M),P=pendings(end).filter(t=>!t.accountId||counts(t.accountId)),out=sum(P.filter(t=>t.type==='out')),inn=sum(P.filter(t=>t.type==='in')),free=cents(bal+inn-out),late=P.filter(t=>t.type==='out'&&t.date<T),debts=cents(S.debts.reduce((n,d)=>n+debtBal(d),0)),ms=monthSum(M);
  const tile=(i,c,t,v,s,js)=>`<button type="button" class="tile" onclick="${js}"><span class="top">${t}<span class="ib ${c}">${ico(i)}</span></span><b class="n" data-n="${v}">${brl(v)}</b><small>${s}</small></button>`,bud=budRows(M).filter(b=>b.lim).sort((a,b)=>b.done/b.lim-a.done/a.lim).slice(0,5);
- return `<section class="hero">${notesHTML()}<div><h1>${hi}${S.meta.name?', '+esc(S.meta.name):''}</h1><p>${esc(fdate(T))}. ${free>=0?'Depois de pagar tudo do mês, devem sobrar':'Para pagar tudo do mês, devem faltar'} <b class="n">${brl(Math.abs(free))}</b>.</p><div class="cta">${btn('Novo lançamento','formTx()',{c:'pri',i:'plus'})}${btn('Importar extrato','formImport()',{i:'up'})}</div></div>${nx?`<div class="next"><div class="when"><b class="n">${brl(nx.value)}</b><span>${nx.date<T?'atrasada':nx.date===T?'hoje':nx.date===addDays(T,1)?'amanhã':dsh(nx.date)}</span></div><strong>${esc(nx.desc)}</strong><div style="color:#B5C2D6">${nx.date<T?'Venceu em '+dbr(nx.date):'Próxima conta a vencer'}</div><div class="row wrap">${sbtn('Pagar',`settle('${nx.id}')`,'check','pri')}${sbtn('Ver contas',"navTo('contas')",'cal')}</div></div>`:''}</section>
+ return `<section class="hero">${notesHTML()}<div><h1>${hi}${S.meta.name?', '+esc(S.meta.name):''}</h1><p>${esc(fdate(T))}. ${free>=0?'Depois de pagar tudo do mês, devem sobrar':'Para pagar tudo do mês, devem faltar'} <b class="n">${brl(Math.abs(free))}</b>.</p><div class="cta">${btn('Novo lançamento','formTx()',{c:'pri',i:'plus'})}${btn('Importar extrato','formImport()',{i:'up'})}</div></div>${carHTML()}</section>
  ${S.accounts.length?'':`<section class="panel"><header><h2>Comece por aqui</h2></header><div class="pad steps"><button type="button" onclick="formAcc()">${ico('bank')}<b>1. Cadastre uma conta</b><span class="mute">O banco e o saldo de hoje.</span></button><button type="button" onclick="formTx({done:false})">${ico('cal')}<b>2. Lance as contas fixas</b><span class="mute">Aluguel, luz, internet e salário.</span></button><button type="button" onclick="formDebt()">${ico('chain')}<b>3. Anote suas dívidas</b><span class="mute">E veja o plano para quitar.</span></button></div></section>`}
  ${alertsHTML(late)}<div class="bento">${tile('bank','','Saldo hoje',bal,plural(liveAcc().filter(a=>!a.skip).length,'conta somada','contas somadas'),"navTo('extrato')")}${tile('minus','orange','A pagar no mês',out,late.length?`<span class="red">${plural(late.length,'conta atrasada','contas atrasadas')}</span>`:'nada atrasado',"billF='out';month=today().slice(0,7);navTo('contas')")}${tile('up','green','A receber no mês',inn,'já recebido: '+`<span class="n">${brl(ms.i)}</span>`,"billF='in';month=today().slice(0,7);navTo('contas')")}${tile('chain','brown','Total em dívidas',debts,S.debts.filter(d=>debtBal(d)>0).length?plural(S.debts.filter(d=>debtBal(d)>0).length,'dívida aberta','dívidas abertas'):'nenhuma dívida',"navTo('dividas')")}
  <section class="panel w8"><header><h2>Saldo nos próximos 30 dias</h2></header><div class="pad">${areaHTML()}</div></section>
@@ -1118,7 +1171,7 @@ const EASE='cubic-bezier(.2,.8,.2,1)',SPRING='cubic-bezier(.3,1.4,.5,1)';
 let flow=null,drawn='',goalsOk=null;
 const doneGoals=()=>S.goals.filter(g=>goalSaved(g)>=g.target-.004).length;
 const moneyOf=t=>{const m=/(-?)R\$\s?([\d.]+,\d\d)/.exec(t.replace(/\u00a0/g,' ').replace('−','-'));return m?(m[1]?-1:1)*Number(m[2].replace(/\./g,'').replace(',','.')):null};
-const COUNT='.tile b.n,.kpi b.n,.hero b.n,.panel>header b.n,.panel b.n[style]';
+const COUNT='.tile b.n,.kpi b.n,.hero p b.n,.cartop b.n,.panel>header b.n,.panel b.n[style]';
 const seen=()=>[...document.querySelectorAll('#app [data-k]')].slice(0,160).map(el=>({el,k:el.dataset.k,r:el.getBoundingClientRect()})).filter(x=>x.r.height&&x.r.bottom>-100&&x.r.top<innerHeight+200);
 function render(){
  if(calm()||!drawn){draw();drawn=tab;flow=null;goalsOk=doneGoals();return}
