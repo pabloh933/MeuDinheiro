@@ -228,7 +228,7 @@ const Cloud = (() => {
     if (!enabled) return ['Só neste aparelho', 'cloudoff', ''];
     if (!auth) return ['Entrar na nuvem', 'cloudoff', ''];
     const n = pendingKeys().length, p = n ? plural(n, 'alteração a enviar', 'alterações a enviar') : '';
-    return { ok: [n ? p : 'Sincronizado', 'cloud', 'ok'], sync: ['Sincronizando…', 'cloud', 'go'], wait: ['Aguardando a janela fechar', 'cloud', 'go'], offline: ['Sem internet' + (p ? ': ' + p : ''), 'cloudoff', 'warn'], login: ['Entre de novo', 'cloudoff', 'bad'], disk: ['Sem espaço no aparelho', 'cloudoff', 'bad'], quota: ['Limite diário da nuvem', 'cloudoff', 'warn'], error: ['Falha ao sincronizar', 'cloudoff', 'bad'], off: ['Conectando…', 'cloud', 'go'] }[state];
+    return { ok: [n ? p : 'Sincronizado', 'cloud', n ? 'go' : 'ok'], sync: ['Sincronizando…', 'cloud', 'go'], wait: ['Aguardando a janela fechar', 'cloud', 'go'], offline: ['Sem internet' + (p ? ': ' + p : ''), 'cloudoff', 'warn'], login: ['Entre de novo', 'cloudoff', 'bad'], disk: ['Sem espaço no aparelho', 'cloudoff', 'bad'], quota: ['Limite diário da nuvem', 'cloudoff', 'warn'], error: ['Falha ao sincronizar', 'cloudoff', 'bad'], off: ['Conectando…', 'cloud', 'go'] }[state];
   }
   function paint() {
     const [t, i, c] = info();
