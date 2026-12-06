@@ -379,9 +379,39 @@ b.n[style],.panel>header>b.n{font-family:var(--mono);letter-spacing:-.05em}.pbar
 @media(max-width:760px){.faces{gap:16px 10px}.faces button{width:128px}.faces .face{width:96px;height:96px;font-size:40px}}
 @media(prefers-reduced-motion:no-preference){#gate[open] .faces button{animation:campo .5s both var(--ease);animation-delay:calc(sibling-index()*60ms)}.faces button:hover{scale:1.06}}
 [hidden]{display:none!important}
+
+/* Tela de boas-vindas */
+#welcome{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(28px + env(safe-area-inset-top,0px)) 24px calc(22px + env(safe-area-inset-bottom,0px));background:radial-gradient(ellipse 80% 55% at 50% 36%,#2B3A54 0,#1C2636 55%,#131A27 100%);color:#ECE8DD;text-align:center;overflow:hidden;transition:opacity .5s ease,transform .5s ease,visibility .5s}
+#welcome:focus{outline:0}#welcome.out{opacity:0;transform:scale(1.04);visibility:hidden;pointer-events:none}
+.nowelcome #welcome{display:none}
+#welcome .w-in{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:420px}
+#welcome .w-logo{width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,#C8A664 0 58%,#7D6330 59% 62%,#D8BC82 63%);display:grid;place-content:center;grid-auto-flow:column;align-items:end;gap:6px;padding-bottom:5px;margin-bottom:30px;box-shadow:0 22px 60px #0008,0 0 0 12px #C8A66414,0 0 0 26px #C8A6660A}
+#welcome .w-logo i{width:8px;border-radius:4px;background:#1C2636;transform-origin:bottom;animation:wbar .8s cubic-bezier(.2,.9,.3,1.15) both}
+#welcome .w-logo i:nth-child(1){height:17px;animation-delay:.2s}#welcome .w-logo i:nth-child(2){height:28px;animation-delay:.3s}#welcome .w-logo i:nth-child(3){height:37px;animation-delay:.4s}#welcome .w-logo i:nth-child(4){height:48px;animation-delay:.5s}
+#welcome .w-hi{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#C8A664;margin:0}
+#welcome h1{font-size:40px;line-height:1.1;margin:6px 0 10px;color:#F4F0E6;letter-spacing:-.02em;font-weight:700}
+#welcome .w-sub{margin:0;font-size:16px;color:#AEB6C4;max-width:32ch;text-wrap:balance}
+#welcome .w-go{margin-top:34px;min-width:190px;padding:15px 30px;border:0;border-radius:99px;background:#C8A664;color:#1C2636;font:inherit;font-weight:650;font-size:16px;cursor:pointer;box-shadow:0 10px 30px #C8A66440;transition:transform .15s,box-shadow .15s,background .15s}
+#welcome .w-go:hover{background:#D6B677;box-shadow:0 12px 34px #C8A66460}#welcome .w-go:active{transform:scale(.96)}
+#welcome .w-go:focus-visible,#welcome .w-off:focus-visible{outline:2px solid #ECE8DD;outline-offset:3px}
+#welcome .w-hi,#welcome h1,#welcome .w-sub,#welcome .w-go,#welcome .w-foot{animation:wup .7s cubic-bezier(.2,.8,.2,1) both}
+#welcome .w-hi{animation-delay:.55s}#welcome h1{animation-delay:.65s}#welcome .w-sub{animation-delay:.75s}#welcome .w-go{animation-delay:.9s}#welcome .w-foot{animation-delay:1s}
+#welcome .w-foot{display:grid;gap:3px;justify-items:center}
+#welcome .w-foot span{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:#8993A5}
+#welcome .w-foot b{font-size:15.5px;font-weight:600;color:#ECE8DD}
+#welcome .w-off{margin-top:12px;padding:8px 10px;background:none;border:0;color:#8993A5;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#welcome .w-off:hover{color:#ECE8DD}
+#welcome .w-bar{position:absolute;left:0;bottom:0;width:100%;height:3px;background:#C8A664;transform-origin:left;animation:wprog 3.4s linear forwards}
+@keyframes wbar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes wup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes wprog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:480px){#welcome h1{font-size:34px}#welcome .w-logo{width:104px;height:104px}}
+@media(prefers-reduced-motion:reduce){#welcome,#welcome *{animation:none!important;transition:none!important}#welcome .w-bar{display:none}}
 </style>
+<script>try{if(localStorage.getItem('md_welcome')==='0')document.documentElement.classList.add('nowelcome')}catch(e){}</script>
 </head>
 <body>
+<div id="welcome" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="wT"><div class="w-in"><div class="w-logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="w-hi">Bem-vindo ao</p><h1 id="wT">Meu Dinheiro</h1><p class="w-sub">Suas contas, cartões e planos em um só lugar.</p><button type="button" class="w-go" id="wGo">Entrar</button></div><div class="w-foot"><span>Criado por</span><b>Pablo Henrique e Adriano Boas</b><button type="button" class="w-off" id="wOff">Não mostrar esta tela de novo</button></div><i class="w-bar" aria-hidden="true"></i></div>
 <div class="mtop"><div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div><button type="button" class="who" onclick="Cloud.gate()"></button><button type="button" class="cloudbt" onclick="Cloud.panel()"></button><button type="button" class="eyebt" onclick="toggleHide()"></button><button type="button" onclick="openCmd()" aria-label="Buscar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.5 15.5L21 21"/></svg></button><button type="button" onclick="formSettings()" aria-label="Ajustes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3M13 4v4M7 10v4M13 16v4"/></svg></button></div>
 <div class="shell">
 <aside class="side"><div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div><b class="bizname"></b><button type="button" class="who" onclick="Cloud.gate()"></button></div></div><nav class="nav" id="nav" aria-label="Principal"></nav><div class="util"><button type="button" class="cloudbt" onclick="Cloud.panel()"></button><button type="button" class="eyebt" onclick="toggleHide()"></button><button type="button" onclick="openCmd()" title="Buscar (Ctrl K)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15.5 15.5L21 21"/></svg>Buscar<kbd>Ctrl K</kbd></button><button type="button" onclick="toggleTheme(event)" title="Mudar tema"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>Mudar tema</button><button type="button" onclick="formSettings()" title="Ajustes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h9M17 18h3M13 4v4M7 10v4M13 16v4"/></svg>Ajustes</button></div></aside>
@@ -1179,10 +1209,10 @@ function openCmd(){
 
 /* ========== Ajustes e backup ========== */
 function applyTheme(){if(!S.meta.fosco){S.meta.fosco=1;S.meta.theme='dark'}const t=S.meta.theme,dark=t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';applyMov()}
-function keepSettings(){Object.assign(S.meta,{name:val('#sB'),theme:$('#sT').value,mov:$('#sM').value});Cloud.rename(S.meta.name);save();applyTheme()}
+function keepSettings(){Object.assign(S.meta,{name:val('#sB'),theme:$('#sT').value,mov:$('#sM').value});Welcome.set($('#sW').value==='on');Cloud.rename(S.meta.name);save();applyTheme()}
 function formSettings(){
  const m=S.meta,kb=Math.round((localStorage.getItem(People.key('md_data'))||'').length/1024);
- openSheet({title:'Ajustes',body:inp('sB','Seu nome',m.name)+seg('sT','Aparência',{auto:'Automática',light:'Clara',dark:'Escura'},m.theme||'auto')+seg('sM','Animações',{auto:'Como no aparelho',on:'Ligadas',off:'Desligadas'},m.mov||'auto',{hint:matchMedia('(prefers-reduced-motion:reduce)').matches?'Este aparelho está com as animações desligadas.':''})+`<div class="fs"><h3>Organização</h3><div class="row wrap">${btn('Categorias','keepSettings();formCats()',{i:'edit'})}</div></div><div class="fs"><h3>Aplicativo e nuvem</h3><div class="row wrap">${btn('Perfis','keepSettings();Cloud.manage()',{i:'users'})}${btn('Nuvem','keepSettings();Cloud.panel()',{i:'cloud'})}${isInstalled()?'':btn('Instalar o app','installApp()',{i:'down'})}</div></div><div class="fs"><h3>Backup</h3><p class="small mute" style="margin-bottom:10px">${Cloud.on?'Os dados ficam neste aparelho e na sua conta':'Os dados ficam só neste navegador'} (${kb.toLocaleString('pt-BR')} KB usados). ${m.lastBackup?'Último backup: '+dbr(m.lastBackup)+'.':'Nenhum backup feito.'}</p><div class="row wrap">${btn('Exportar backup','backup()',{i:'down'})}${btn('Importar backup',"$('#restoreFile').click()",{i:'up'})}<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></div></div><div class="fs hide-m"><h3>Atalhos do teclado</h3><p class="small"><kbd>Ctrl K</kbd> buscar &nbsp; <kbd>N</kbd> novo &nbsp; <kbd>1</kbd> a <kbd>6</kbd> trocar de tela &nbsp; <kbd>Esc</kbd> fechar</p></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Cancelar</button><button type="button" class="btn pri" data-primary onclick="keepSettings();closeSheet();render();toast('Ajustes salvos.')">Salvar ajustes</button>`});
+ openSheet({title:'Ajustes',body:inp('sB','Seu nome',m.name)+seg('sT','Aparência',{auto:'Automática',light:'Clara',dark:'Escura'},m.theme||'auto')+seg('sM','Animações',{auto:'Como no aparelho',on:'Ligadas',off:'Desligadas'},m.mov||'auto',{hint:matchMedia('(prefers-reduced-motion:reduce)').matches?'Este aparelho está com as animações desligadas.':''})+seg('sW','Tela de boas-vindas',{on:'Ligada',off:'Desligada'},Welcome.on()?'on':'off',{hint:'Aparece ao abrir o app. Vale só para este aparelho.'})+`<div class="fs"><h3>Organização</h3><div class="row wrap">${btn('Categorias','keepSettings();formCats()',{i:'edit'})}</div></div><div class="fs"><h3>Aplicativo e nuvem</h3><div class="row wrap">${btn('Perfis','keepSettings();Cloud.manage()',{i:'users'})}${btn('Nuvem','keepSettings();Cloud.panel()',{i:'cloud'})}${isInstalled()?'':btn('Instalar o app','installApp()',{i:'down'})}</div></div><div class="fs"><h3>Backup</h3><p class="small mute" style="margin-bottom:10px">${Cloud.on?'Os dados ficam neste aparelho e na sua conta':'Os dados ficam só neste navegador'} (${kb.toLocaleString('pt-BR')} KB usados). ${m.lastBackup?'Último backup: '+dbr(m.lastBackup)+'.':'Nenhum backup feito.'}</p><div class="row wrap">${btn('Exportar backup','backup()',{i:'down'})}${btn('Importar backup',"$('#restoreFile').click()",{i:'up'})}<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></div></div><div class="fs hide-m"><h3>Atalhos do teclado</h3><p class="small"><kbd>Ctrl K</kbd> buscar &nbsp; <kbd>N</kbd> novo &nbsp; <kbd>1</kbd> a <kbd>6</kbd> trocar de tela &nbsp; <kbd>Esc</kbd> fechar</p></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Cancelar</button><button type="button" class="btn pri" data-primary onclick="keepSettings();closeSheet();render();toast('Ajustes salvos.')">Salvar ajustes</button>`});
 }
 async function backup(){
  S.meta.lastBackup=today();const name='meu-dinheiro-backup-'+today()+'.json',file=new File([JSON.stringify({app:'meu-dinheiro',...S})],name,{type:'application/json'});
@@ -1329,10 +1359,33 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>applyThe
 addEventListener('beforeunload',e=>{if(dirty&&$('#sheet').open&&!$('#sheet').dataset.live)e.preventDefault()});
 migrate();applyTheme();
 if(TABS[location.hash.slice(1)])tab=location.hash.slice(1);
+// Tela de boas-vindas: aparece ao abrir, sai com toque, Enter ou depois de uns segundos. A escolha vale só para este aparelho.
+const Welcome={
+ el:null,timer:0,off:false,done:Promise.resolve(),close(){},
+ on(){try{return localStorage.getItem('md_welcome')!=='0'}catch(e){return true}},
+ set(v){try{v?localStorage.removeItem('md_welcome'):localStorage.setItem('md_welcome','0')}catch(e){}document.documentElement.classList.toggle('nowelcome',!v)},
+ start(){
+  const el=this.el=document.getElementById('welcome');
+  if(!el)return;
+  if(!this.on()){el.remove();this.el=null;return}
+  this.done=new Promise(res=>{
+   const key=ev=>{ev.stopPropagation();if(ev.target.id==='wOff')return;if(['Enter',' ','Escape'].includes(ev.key)){ev.preventDefault();go()}};
+   const go=this.close=()=>{const e=this.el;if(!e)return;this.el=null;clearTimeout(this.timer);document.removeEventListener('keydown',key,true);e.classList.add('out');setTimeout(()=>e.remove(),700);res()};
+   document.addEventListener('keydown',key,true);
+   el.addEventListener('click',ev=>{if(ev.target.closest('#wOff')){this.set(false);this.off=true}go()});
+   this.timer=setTimeout(go,3400);
+   try{el.focus({preventScroll:true})}catch(e){}
+  });
+ }
+};
+Welcome.start();
 (async()=>{
- if(!await claimTab())return;
+ if(!await claimTab()){Welcome.close();return}
  loadData();try{await Local.load()}catch(e){toast('Este navegador não deixou abrir o armazenamento. A nuvem fica desligada.',true)}
- migrate();save();applyTheme();render();enter();Cloud.start();window.ready=true;
+ migrate();save();applyTheme();render();
+ await Welcome.done;
+ enter();Cloud.start();window.ready=true;
+ if(Welcome.off)toast('Tela de boas-vindas desligada. Para ligar de novo, abra os Ajustes.');
 })();
 // Ao virar o dia, atualiza vencimentos e saldos.
 let lastDay=today();
