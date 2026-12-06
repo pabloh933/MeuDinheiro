@@ -402,7 +402,7 @@ b.n[style],.panel>header>b.n{font-family:var(--mono);letter-spacing:-.05em}.pbar
 #welcome .w-foot b{font-size:15.5px;font-weight:600;color:#ECE8DD}
 #welcome .w-off{margin-top:12px;padding:8px 10px;background:none;border:0;color:#8993A5;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #welcome .w-off:hover{color:#ECE8DD}
-#welcome .w-bar{position:absolute;left:0;bottom:0;width:100%;height:3px;background:#C8A664;transform-origin:left;animation:wprog 3.4s linear forwards}
+#welcome .w-bar{position:absolute;left:0;bottom:0;width:100%;height:3px;background:#C8A664;transform-origin:left;animation:wprog 2.4s linear forwards}
 @keyframes wbar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes wup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes wprog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -1466,7 +1466,7 @@ const Welcome={
    const go=this.close=()=>{const e=this.el;if(!e)return;this.el=null;clearTimeout(this.timer);document.removeEventListener('keydown',key,true);e.classList.add('out');setTimeout(()=>e.remove(),700);res()};
    document.addEventListener('keydown',key,true);
    el.addEventListener('click',ev=>{if(ev.target.closest('#wOff')){this.set(false);this.off=true}go()});
-   this.timer=setTimeout(go,3400);
+   this.timer=setTimeout(go,2400);
    try{el.focus({preventScroll:true})}catch(e){}
   });
  }
