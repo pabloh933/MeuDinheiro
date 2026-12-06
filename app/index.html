@@ -1373,7 +1373,7 @@ const Welcome={
    const go=this.close=()=>{const e=this.el;if(!e)return;this.el=null;clearTimeout(this.timer);document.removeEventListener('keydown',key,true);e.classList.add('out');setTimeout(()=>e.remove(),700);res()};
    document.addEventListener('keydown',key,true);
    el.addEventListener('click',ev=>{if(ev.target.closest('#wOff')){this.set(false);this.off=true}go()});
-   this.timer=setTimeout(go,3400);
+   this.timer=setTimeout(go,2400);
    try{el.focus({preventScroll:true})}catch(e){}
   });
  }
