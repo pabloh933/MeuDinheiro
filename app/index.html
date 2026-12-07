@@ -656,7 +656,9 @@ function csvRows(txt){
 }
 function guessCols(rows){
  const at=rows.findIndex(r=>r.some(x=>/^(data|date|dt)\b/.test(plain(x)))&&r.length>1),h=(rows[at]||[]).map(plain),f=re=>h.findIndex(x=>re.test(x)),first=rows.slice(at+1).find(r=>r.length>1&&r.some(x=>dateAny(x)))||[];
- const c={head:at,d:f(/^(data|date|dt)\b/),t:f(/descri|title|estabelecimento|memo|detalhe/),v:f(/^(valor|value|amount|quantia)/)};
+ const c={head:at,d:f(/^(data|date|dt)\b/),t:f(/descri|title|estabelecimento|memo|detalhe/),v:-1};
+ // Vários "valor" (ex.: US$ e R$): usa o que tem número diferente de zero, de preferência em R$.
+ {const vs=h.map((x,i)=>/^(valor|value|amount|quantia)/.test(x)?i:-1).filter(i=>i>=0),body=rows.slice(at+1),nz=vs.filter(i=>body.some(r=>Math.abs(moneyAny(r[i]))>0));c.v=(nz.find(i=>/r\$|brl|reais/.test(h[i]))??nz[0]??vs[0]??-1)}
  if(c.t<0)c.t=f(/hist|^lancamento$/);
  if(c.d<0)c.d=first.findIndex(x=>dateAny(x));if(c.v<0)for(let i=first.length-1;i>=0;i--)if(i!==c.d&&/^[-+(R$\s]*[\d.,]+\)?$/.test(first[i])){c.v=i;break}if(c.t<0)c.t=first.findIndex((x,i)=>i!==c.d&&i!==c.v&&/[a-z]/i.test(x));return c;
 }
