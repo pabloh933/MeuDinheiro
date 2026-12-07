@@ -56,7 +56,7 @@ const Local = {
 };
 
 const Cloud = (() => {
-  const cfg = window.MD_CLOUD || {}, LISTS = ['accounts', 'cards', 'cats', 'txs', 'rules', 'debts', 'goals', 'budgets'], PREFS = ['name'];
+  const cfg = window.MD_CLOUD || {}, LISTS = ['accounts', 'cards', 'cats', 'txs', 'rules', 'debts', 'goals', 'budgets', 'people'], PREFS = ['name'];
   const enabled = !!(cfg.apiKey && cfg.projectId);
   const FS = (cfg.emuDb || 'https://firestore.googleapis.com') + '/v1/', IDT = (cfg.emuAuth || 'https:/') + '/identitytoolkit.googleapis.com/v1/accounts:', TOK = (cfg.emuAuth || 'https:/') + '/securetoken.googleapis.com/v1/token';
   const ROOT = `projects/${cfg.projectId}/databases/(default)/documents`;
