@@ -35,6 +35,7 @@ No mesmo aparelho, use um perfil de navegador para cada pessoa.
 - **Transferência** entre contas suas não é gasto nem entrada.
 - **Previsão de 30 dias** considera que as contas atrasadas serão pagas hoje.
 - **Plano para quitar** é uma estimativa. Usa as taxas que você informou e não inclui multas nem tarifas.
+- **Juros do saldo com juros**: o app aplica os juros a cada mês no aniversário da dívida. Um pagamento feito exatamente nesse dia é descontado antes dos juros do mês. Se o seu banco cobra os juros primeiro, o saldo do app pode ficar um mês de juros abaixo; use "Corrigir saldo" para acertar.
 
 ## Importar extrato
 
@@ -82,4 +83,3 @@ Ao lançar um gasto que ainda não foi pago, cole o **Pix copia e cola** no camp
 
 ## Atualizações e versão do app
 O app guarda uma cópia no aparelho e só troca por uma nova quando o `VERSION` do `app/sw.js` muda (o fluxo do GitHub faz isso sozinho a cada envio). Em **Ajustes > Versão do app** aparece o código da versão instalada em cada aparelho e o botão **Procurar atualização**. Quando uma versão nova é instalada em segundo plano, aparece o aviso **Nova versão do app instalada** com o botão **Atualizar agora**.
-
