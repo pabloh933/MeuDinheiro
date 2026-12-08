@@ -890,7 +890,7 @@ function vPainel(){
  ${S.accounts.length?'':`<section class="panel"><header><h2>Comece por aqui</h2></header><div class="pad steps"><button type="button" onclick="formAcc()">${ico('bank')}<b>1. Cadastre uma conta</b><span class="mute">O banco e o saldo de hoje.</span></button><button type="button" onclick="formTx({done:false})">${ico('cal')}<b>2. Lance as contas fixas</b><span class="mute">Aluguel, luz, internet e salário.</span></button><button type="button" onclick="formDebt()">${ico('chain')}<b>3. Anote suas dívidas</b><span class="mute">E veja o plano para quitar.</span></button></div></section>`}
  ${alertsHTML(late)}<div class="bento">${tile('bank','','Saldo hoje',bal,plural(liveAcc().filter(a=>!a.skip).length,'conta somada','contas somadas'),"navTo('extrato')")}${tile('minus','orange','A pagar no mês',out,late.length?`<span class="red">${plural(late.length,'conta atrasada','contas atrasadas')}</span>`:'nada atrasado',"billF='out';month=today().slice(0,7);navTo('contas')")}${tile('up','green','A receber no mês',inn,'já recebido: '+`<span class="n">${brl(ms.i)}</span>`,"billF='in';month=today().slice(0,7);navTo('contas')")}${tile('chain','brown','Total em dívidas',debts,S.debts.filter(d=>debtBal(d)>0).length?plural(S.debts.filter(d=>debtBal(d)>0).length,'dívida aberta','dívidas abertas'):'nenhuma dívida',"navTo('dividas')")}
  <section class="panel w8"><header><h2>Saldo nos próximos 30 dias</h2></header><div class="pad">${areaHTML()}</div></section>
- <section class="panel w4"><header><h2>Saldos</h2>${sbtn('Nova conta','formAcc()','plus')}</header>${liveAcc().length?liveAcc().map(a=>`<button type="button" class="li" onclick="formAcc('${a.id}')"><span>${ico('bank')}</span><span class="grow"><b>${esc(a.name)}</b><span class="small mute" style="display:block">${KINDS[a.kind]||''}${a.skip?' · fora do total':''}</span></span><b class="n ${balance(a.id)<0?'red':''}">${brl(balance(a.id))}</b></button>`).join(''):empty('Nenhuma conta ainda.')}</section>
+ <section class="panel w4"><header><h2>Saldos</h2><div class="row">${liveAcc().length>1?sbtn('Transferir','formTransfer()','swap'):''}${sbtn('Nova conta','formAcc()','plus')}</div></header>${liveAcc().length?liveAcc().map(a=>`<button type="button" class="li" onclick="formAcc('${a.id}')"><span>${ico('bank')}</span><span class="grow"><b>${esc(a.name)}</b><span class="small mute" style="display:block">${KINDS[a.kind]||''}${a.skip?' · fora do total':''}</span></span><b class="n ${balance(a.id)<0?'red':''}">${brl(balance(a.id))}</b></button>`).join(''):empty('Nenhuma conta ainda.')}</section>
  <section class="panel w6"><header><h2>Próximos 7 dias</h2></header>${(l=>l.length?l.slice(0,8).map(billRow).join(''):empty('Nada para pagar ou receber.'))(pendings(addDays(T,7)).filter(t=>t.date>=T))}</section>
  <section class="panel w6"><header><h2>Orçamento do mês</h2>${sbtn('Ver tudo',"month=today().slice(0,7);navTo('plano')",'right')}</header><div class="pad">${bud.length?bud.map(budBar).join(''):`<div class="empty"><span>Defina quanto quer gastar em cada categoria.</span>${btn('Criar orçamento','formBudget()',{i:'plus'})}</div>`}</div></section></div>`;
 }
@@ -982,7 +982,7 @@ function calHTML(l){
 /* ========== Extrato ========== */
 function vExtrato(){
  const opts=opt('','Todas as contas e cartões',exAcc)+(S.accounts.length?`<optgroup label="Contas">${S.accounts.map(a=>opt('a:'+a.id,a.name+(a.off?' (arquivada)':''),exAcc)).join('')}</optgroup>`:'')+(S.cards.length?`<optgroup label="Cartões">${S.cards.map(c=>opt('c:'+c.id,c.name,exAcc)).join('')}</optgroup>`:'');
- return page('Extrato','Tudo o que entrou e saiu',`${btn('Importar','formImport()',{i:'up'})}${newBtn('Novo lançamento')}`)+`<section class="panel">${monthBar()}<div class="pad g2">${sel('exA','Conta ou cartão',opts,{a:'onchange="exAcc=this.value;render()"'})}${fld('exQ','Buscar',`<input id="exQ" type="search" autocomplete="off" placeholder="Descrição ou categoria" value="${esc(exQ)}" oninput="exQ=this.value;$('#exL').innerHTML=exRows()">`)}</div></section><div id="exL">${exRows()}</div>`;
+ return page('Extrato','Tudo o que entrou e saiu',`${btn('Importar','formImport()',{i:'up'})}${liveAcc().length>1?btn('Transferir','formTransfer()',{i:'swap'}):''}${newBtn('Novo lançamento')}`)+`<section class="panel">${monthBar()}<div class="pad g2">${sel('exA','Conta ou cartão',opts,{a:'onchange="exAcc=this.value;render()"'})}${fld('exQ','Buscar',`<input id="exQ" type="search" autocomplete="off" placeholder="Descrição ou categoria" value="${esc(exQ)}" oninput="exQ=this.value;$('#exL').innerHTML=exRows()">`)}</div></section><div id="exL">${exRows()}</div>`;
 }
 function exRows(){
  const[k,id]=exAcc.split(':'),q=plain(exQ),T=today(),D=t=>t.cardId?t.date:eff(t),pool=[...real().filter(t=>t.done&&D(t)<=mEnd('9998-12')),...S.rules.filter(r=>r.cardId).flatMap(r=>ruleOcc(r,'0000',T,haveIds()))],l=pool.filter(t=>D(t).slice(0,7)===month&&(!id||(k==='a'?t.accountId===id&&!t.cardId||t.toId===id:t.cardId===id))&&plain(t.desc+' '+(t.cat?cat(t.cat).name:'')).includes(q)).sort((a,b)=>D(b).localeCompare(D(a)));
@@ -1380,6 +1380,23 @@ function formTx(pre={}){
   S.txs.push({...d,id:uid()});doneSave('Lançamento salvo.');
  };
 }
+// Transferência entre contas: sai de uma e entra na outra, sem contar como gasto nem como entrada.
+function formTransfer(from='',to=''){
+ const L=liveAcc();if(L.length<2){ask({title:'Precisa de duas contas',text:'Para transferir, cadastre pelo menos duas contas.',ok:'Cadastrar conta'}).then(r=>{if(r)formAcc()});return}
+ from=L.some(a=>a.id===from)?from:(L.some(a=>a.id===S.meta.lastAcc)?S.meta.lastAcc:L[0].id);to=L.some(a=>a.id===to&&a.id!==from)?to:L.find(a=>a.id!==from).id;
+ const ops=cur=>L.map(a=>opt(a.id,a.name+' · '+brl(balance(a.id)),cur)).join('');
+ openSheet({title:'Transferir entre contas',body:sel('trF','Sai de',ops(from))+`<div class="row" style="justify-content:center;margin:-6px 0 8px">${ibtn('Inverter as contas','trSwap()','swap','')}</div>`+sel('trT','Vai para',ops(to))+money('trV','Valor','',{req:1})+inp('trD','Data',today(),{t:'date'})+area('trN','Observação (opcional)','',{ph:'Ex.: reserva para as contas do mês'})+'<p class="small mute" id="trH" style="margin:-6px 0 0"></p>',foot:actions('saveTr','Transferir')});
+ const hint=()=>{const v=num('#trV'),b=balance($('#trF').value);$('#trH').textContent=v>0&&v>b+.004?'Atenção: o valor é maior que o saldo de '+acc($('#trF').value).name+' ('+brl(b)+'). A conta vai ficar negativa.':''};
+ window.trSwap=()=>{const a=$('#trF').value;$('#trF').value=$('#trT').value;$('#trT').value=a;hint()};
+ ['trF','trV'].forEach(i=>$('#'+i).addEventListener(i==='trV'?'input':'change',hint));
+ $('#saveTr').onclick=()=>{
+  const value=num('#trV'),f=$('#trF').value,t=$('#trT').value,date=$('#trD').value;
+  if(f===t)return fail('#trT','Escolha uma conta diferente.');if(!(value>0))return fail('#trV','Informe um valor maior que zero.');if(!okDate('#trD')||date>today())return fail('#trD','Informe uma data até hoje.');
+  const un=snapshot(),note=val('#trN');S.meta.lastAcc=f;
+  S.txs.push({id:uid(),type:'move',desc:'Transferência',value,date,done:true,accountId:f,toId:t,...(note?{note}:{})});
+  doneSave('Transferência feita: '+acc(f).name+' → '+acc(t).name+'.',un);
+ };
+}
 function editTx(id){const t=findItem(id);if(!t)return;formTx({...t,date:t.done&&!t.cardId?eff(t):t.date})}
 // Acha um pagamento já feito que parece ser esta mesma conta (mesmo valor, data próxima, nome parecido).
 function similar(a,b){a=word(a).replace(/\s+/g,'');b=word(b).replace(/\s+/g,'');if(!a||!b)return 0;if(a.includes(b)||b.includes(a))return 1;const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return 1-p[n]/Math.max(m,n)}
@@ -1574,7 +1591,7 @@ function importText(txt,w,cols,flip){
 /* ========== Busca rápida ========== */
 function openCmd(){
  const d=$('#cmd');let L=[],on=0;
- const base=[['Novo gasto','minus',()=>formTx()],['Nova entrada','up',()=>formTx({type:'in'})],['Transferência','undo',()=>formTx({type:'move'})],['Conta a pagar','cal',()=>formTx({done:false})],['Nova dívida','chain',()=>formDebt()],['Nova meta','target',()=>formGoal()],['Novo cartão','card',()=>formCard()],['Nova conta bancária','bank',()=>formAcc()],['Importar extrato','up',()=>formImport()],['Categorias','edit',()=>formCats()],['Ajustes','gear',()=>formSettings()],['Exportar backup','down',()=>backup()]].map(([t,i,f])=>({t,i,f,s:'Ação'}));
+ const base=[['Novo gasto','minus',()=>formTx()],['Nova entrada','up',()=>formTx({type:'in'})],['Transferência','swap',()=>formTransfer()],['Conta a pagar','cal',()=>formTx({done:false})],['Nova dívida','chain',()=>formDebt()],['Nova meta','target',()=>formGoal()],['Novo cartão','card',()=>formCard()],['Nova conta bancária','bank',()=>formAcc()],['Importar extrato','up',()=>formImport()],['Categorias','edit',()=>formCats()],['Ajustes','gear',()=>formSettings()],['Exportar backup','down',()=>backup()]].map(([t,i,f])=>({t,i,f,s:'Ação'}));
  d.innerHTML=`<label class="sr" for="cmdI">Buscar</label><input id="cmdI" autocomplete="off" placeholder="Buscar lançamento, dívida ou ação"><ul role="listbox" id="cmdU"></ul>`;
  const paint=()=>{$('#cmdU').innerHTML=L.map((x,i)=>`<li role="option" data-i="${i}" class="${i===on?'on':''}" aria-selected="${i===on}">${ico(x.i)}<span class="cut">${esc(x.t)}</span><small>${esc(x.s)}</small></li>`).join('')||'<li class="mute">Nada encontrado.</li>';$('#cmdU').children[on]?.scrollIntoView({block:'nearest'})};
  const run=x=>{if(!x)return;d.close();x.f()};
