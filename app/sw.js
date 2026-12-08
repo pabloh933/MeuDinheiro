@@ -1,5 +1,5 @@
 /* Guarda o app no aparelho para abrir sem internet. Ao mudar qualquer arquivo, troque VERSION. */
-const VERSION = 'md-20261207g';
+const VERSION = 'md-20261208b';
 const FILES = ["index.html", "sync.js", "manifest.webmanifest", "fonts/geist.woff2", "fonts/geist-mono.woff2", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 // index.html e sync.js são obrigatórios; os demais (fontes, ícones, config.js) são guardados se existirem,
 // para um arquivo faltando não travar a atualização sem aviso.
