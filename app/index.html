@@ -545,7 +545,7 @@ function ruleDates(r,from,to){
  return out;
 }
 function ruleOcc(r,from,to,have){
- return ruleDates(r,from,to).filter(d=>!have.has(occId(r.id,d))).map(d=>({id:occId(r.id,d),virtual:1,ruleId:r.id,type:r.type,desc:r.desc,value:Number(r.value),cat:r.cat,date:d,...(r.cardId?{cardId:r.cardId,inv:invOf(card(r.cardId),d),done:true,...(r.who?{who:r.who}:{})}:{accountId:r.accountId,done:false})}));
+ return ruleDates(r,from,to).filter(d=>!have.has(occId(r.id,d))).map(d=>({id:occId(r.id,d),virtual:1,ruleId:r.id,type:r.type,desc:r.desc,value:Number(r.value),cat:r.cat,date:d,...(r.cardId?{cardId:r.cardId,inv:invOf(card(r.cardId),d),done:true,...(r.who?{who:r.who}:{})}:{accountId:r.accountId,done:false,...(r.pix?{pix:r.pix}:{})})}));
 }
 const haveIds=()=>new Set(S.txs.map(t=>t.id));
 // Tudo o que existe e o que está previsto até uma data.
@@ -1323,7 +1323,7 @@ function formTx(pre={}){
  if(!needAcc())return;
  const e=pre.id?pre:null,v={type:'out',date:today(),done:true,accountId:defAcc(),...pre},isCard=!!v.cardId,paid=v.cardId?'c:'+v.cardId:'a:'+(v.accountId||'');
  const payOpts=`<optgroup label="Contas">${S.accounts.filter(a=>!a.off||a.id===v.accountId).map(a=>opt('a:'+a.id,a.name,paid)).join('')}</optgroup>${S.cards.length?`<optgroup label="Cartões de crédito">${S.cards.map(c=>opt('c:'+c.id,c.name,paid)).join('')}</optgroup>`:''}`;
- openSheet({title:e?'Editar lançamento':'Novo lançamento',body:(e?`<input type="hidden" id="tT" value="${v.type}">`:seg('tT','Tipo',{out:'Gasto',in:'Entrada',move:'Transferência'},v.type))+money('tV','Valor',v.value||'',{req:1})+inp('tD','Descrição',v.desc,{req:1,ph:'Ex.: Mercado',box:'tDB'})+`<div id="tCB">${sel('tC','Categoria','')}</div><div class="g2">${sel('tA','Conta ou cartão',payOpts)}<div id="tToB">${sel('tTo','Para a conta',accOpts(v.toId||(liveAcc().find(a=>a.id!==v.accountId)||{}).id))}</div>${inp('tDt','Data',v.date,{t:'date'})}</div><div id="tWB">${sel('tW','Quem gastou',opt('','Ninguém',v.who||'')+S.people.map(x=>opt(x.id,x.name,v.who||'')).join('')+opt('+new','＋ Nova pessoa…',v.who||''),{hint:'A compra entra na soma dessa pessoa na fatura.'})}<div id="tWNB">${inp('tWN','Nome da pessoa','',{ph:'Ex.: Fátima'})}</div></div><div id="tSB">${seg('tS','Situação',{1:'Já pago',0:'Ainda não'},v.done?1:0)}</div><div id="tInvB">${sel('tInv','Fatura','')}</div>${e?'':`<div id="tRB">${sel('tR','Repetir',opt('','Não repete')+opt('parc','Parcelado')+Object.entries(FREQ).map(([k,t])=>opt(k,t)).join(''))}</div><div id="tNB">${whole('tN','Número de parcelas',2,{hint:'O valor acima é o total da compra.'})}</div>`}<div id="tPxB">${area('tPx','Pix copia e cola (opcional)',v.pix,{ph:'Cole aqui o código do Pix',a:'autocapitalize="off" autocomplete="off" spellcheck="false"',hint:'Fica guardado na conta, antes e depois de pagar, para pagar ou consultar com QR Code.'})}</div><div id="tBcB">${area('tBc','Código de barras do boleto (opcional)',v.bar?fmtBar(v.bar):'',{ph:'Cole ou digite a linha digitável (47 ou 48 números)',a:'inputmode="numeric" autocomplete="off" spellcheck="false"',hint:'Gera o código de barras para pagar ou consultar depois.'})}</div>${area('tO','Observação',v.note)}`,foot:actions('saveTx',e?'Salvar':'Lançar')});
+ openSheet({title:e?'Editar lançamento':'Novo lançamento',body:(e?`<input type="hidden" id="tT" value="${v.type}">`:seg('tT','Tipo',{out:'Gasto',in:'Entrada',move:'Transferência'},v.type))+money('tV','Valor',v.value||'',{req:1})+inp('tD','Descrição',v.desc,{req:1,ph:'Ex.: Mercado',box:'tDB'})+`<div id="tCB">${sel('tC','Categoria','')}</div><div class="g2">${sel('tA','Conta ou cartão',payOpts)}<div id="tToB">${sel('tTo','Para a conta',accOpts(v.toId||(liveAcc().find(a=>a.id!==v.accountId)||{}).id))}</div>${inp('tDt','Data',v.date,{t:'date'})}</div><div id="tWB">${sel('tW','Quem gastou',opt('','Ninguém',v.who||'')+S.people.map(x=>opt(x.id,x.name,v.who||'')).join('')+opt('+new','＋ Nova pessoa…',v.who||''),{hint:'A compra entra na soma dessa pessoa na fatura.'})}<div id="tWNB">${inp('tWN','Nome da pessoa','',{ph:'Ex.: Fátima'})}</div></div><div id="tSB">${seg('tS','Situação',{1:'Já pago',0:'Ainda não'},v.done?1:0)}</div><div id="tInvB">${sel('tInv','Fatura','')}</div>${e?'':`<div id="tRB">${sel('tR','Repetir',opt('','Não repete')+opt('parc','Parcelado')+Object.entries(FREQ).map(([k,t])=>opt(k,t)).join(''))}</div><div id="tNB">${whole('tN','Número de parcelas',2,{hint:'O valor acima é o total da compra.'})}</div>`}<div id="tPxB">${area('tPx','Pix copia e cola (opcional)',v.pix,{ph:'Cole aqui o código do Pix',a:'autocapitalize="off" autocomplete="off" spellcheck="false"',hint:'Fica guardado na conta, antes e depois de pagar. Em conta que se repete, o mesmo Pix vale todo mês (use um Pix fixo, não um de uso único).'})}</div><div id="tBcB">${area('tBc','Código de barras do boleto (opcional)',v.bar?fmtBar(v.bar):'',{ph:'Cole ou digite a linha digitável (47 ou 48 números)',a:'inputmode="numeric" autocomplete="off" spellcheck="false"',hint:'Gera o código de barras para pagar ou consultar depois.'})}</div>${area('tO','Observação',v.note)}`,foot:actions('saveTx',e?'Salvar':'Lançar')});
  const ui=()=>{
   const t=$('#tT').value,c=$('#tA').value.startsWith('c:'),mv=t==='move'||['pay','save','unsave'].includes(t),rep=e?'':$('#tR').value;
   if(mv&&c){$('#tA').value='a:'+defAcc();return ui()}
@@ -1365,7 +1365,7 @@ function formTx(pre={}){
    return doneSave(n+' parcelas lançadas.');
   }
   if(rep){
-   const r={id:'r'+uid(),type,desc,value,cat:d.cat,freq:rep,start:date,...(isC?{cardId:id,...(d.who?{who:d.who}:{})}:{accountId:id})};S.rules.push(r);
+   const r={id:'r'+uid(),type,desc,value,cat:d.cat,freq:rep,start:date,...(isC?{cardId:id,...(d.who?{who:d.who}:{})}:{accountId:id,...(d.pix?{pix:d.pix}:{})})};S.rules.push(r);
    if(!isC&&d.done){const x={...d,id:occId(r.id,date),ruleId:r.id};S.txs.push(x)}
    return doneSave('Lançamento salvo. Ele vai se repetir.');
   }
@@ -1399,15 +1399,16 @@ async function delTx(id){
 }
 function formRule(id){
  const r=byId(S.rules,id);if(!r)return;const next=ruleDates(r,today(),addM(today(),13))[0]||r.start;
- openSheet({title:'Editar repetição',sub:FREQ[r.freq],body:`<p class="small mute" style="margin-bottom:14px">As mudanças valem de agora em diante. O que já venceu continua como está.</p>`+money('rV','Valor',r.value,{req:1})+inp('rD','Descrição',r.desc,{req:1})+sel('rC','Categoria',catOpts(r.cardId?'out':r.type,r.cat))+(r.cardId?'':sel('rA','Conta',accOpts(r.accountId)))+`<div class="g2">${sel('rF','Repetir',Object.entries(FREQ).map(([k,t])=>opt(k,t,r.freq)).join(''))}${inp('rN','Próxima data',next,{t:'date'})}</div>${inp('rE','Termina em (opcional)',r.end||'',{t:'date'})}`,foot:actions('saveRule','Salvar',`<button type="button" class="btn bad left" onclick="endRule('${id}')">Encerrar</button>`)});
+ openSheet({title:'Editar repetição',sub:FREQ[r.freq],body:`<p class="small mute" style="margin-bottom:14px">As mudanças valem de agora em diante. O que já venceu continua como está.</p>`+money('rV','Valor',r.value,{req:1})+inp('rD','Descrição',r.desc,{req:1})+sel('rC','Categoria',catOpts(r.cardId?'out':r.type,r.cat))+(r.cardId?'':sel('rA','Conta',accOpts(r.accountId)))+`<div class="g2">${sel('rF','Repetir',Object.entries(FREQ).map(([k,t])=>opt(k,t,r.freq)).join(''))}${inp('rN','Próxima data',next,{t:'date'})}</div>${inp('rE','Termina em (opcional)',r.end||'',{t:'date'})}${r.cardId?'':area('rPx','Pix copia e cola (opcional)',r.pix,{ph:'Cole aqui o código do Pix',a:'autocapitalize="off" autocomplete="off" spellcheck="false"',hint:'Vale para todas as próximas contas desta repetição.'})}`,foot:actions('saveRule','Salvar',`<button type="button" class="btn bad left" onclick="endRule('${id}')">Encerrar</button>`)});
  $('#saveRule').onclick=()=>{
   const value=num('#rV'),desc=val('#rD'),start=$('#rN').value;if(!(value>0))return fail('#rV','Informe um valor maior que zero.');if(!desc)return fail('#rD','Informe a descrição.');if(!okDate('#rN'))return fail('#rN','Informe a data.');if(start!==next&&start<today())return fail('#rN','A próxima data não pode estar no passado.');
+  let pix='';if(!r.cardId){const pi=pixInfo(val('#rPx'));if(pi){if(pi.bad)return fail('#rPx',pi.bad==='start'?'Isso não parece um Pix copia e cola. O código começa com 000201.':'O código está incompleto ou mudou ao copiar. Copie de novo no app do banco.');pix=pi.code}}
   const d={value,desc,cat:$('#rC').value,...(r.cardId?{}:{accountId:$('#rA').value})},freq=$('#rF').value,end=$('#rE').value;
   if(next>=today())fixRule(r,addDays(today(),-1));
   if(start!==next||freq!==r.freq){
    // Nova agenda: encerra a antiga e abre outra, para não mexer no passado.
-   S.rules=S.rules.filter(x=>x.id!==id);S.rules.push({...r,...d,id:'r'+uid(),freq,start,end});
-  }else Object.assign(r,d,{end});
+   const nr={...r,...d,id:'r'+uid(),freq,start,end};if(pix)nr.pix=pix;else delete nr.pix;S.rules=S.rules.filter(x=>x.id!==id);S.rules.push(nr);
+  }else{Object.assign(r,d,{end});if(pix)r.pix=pix;else delete r.pix}
   doneSave('Repetição atualizada.');
  };
 }
