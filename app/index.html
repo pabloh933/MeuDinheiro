@@ -849,13 +849,14 @@ function notesHTML(){
 Object.assign(ICONS,{swap:'<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>',pause:'<path d="M8 5v14M16 5v14"/>',play:'<path d="M7 4l12 8-12 8z"/>'});
 let carId='',carAt=0,carHold=false;
 function carList(){
- const T=today(),far=addDays(T,45),got=new Set();
- return pendings(addDays(T,370)).filter(t=>{if(t.type!=='out')return false;const k=t.debtId;if(t.date<=far){if(k)got.add(k);return true}if(k&&!got.has(k)){got.add(k);return true}return false}).slice(0,30);
+ // Só o mês atual: o que venceu e ainda não foi pago, mais o que vence até o fim deste mês.
+ const end=mEnd(today().slice(0,7));
+ return pendings(end).filter(t=>t.type==='out'&&t.date<=end).slice(0,30);
 }
 const dueTxt=d=>{const n=daysBetween(today(),d);return n<0?(n===-1?'Venceu ontem':'Venceu há '+-n+' dias'):n===0?'Vence hoje':n===1?'Vence amanhã':'Vence em '+n+' dias'};
 function carHTML(){
  const L=carList(),T=today();
- if(!L.length)return S.accounts.length?`<div class="next calmo"><div class="sl"><strong>Nada para pagar agora</strong><div class="inf">Quando você lançar uma conta, ela aparece aqui.</div><div class="row wrap">${sbtn('Lançar conta','formTx({done:false})','plus','pri')}</div></div></div>`:'';
+ if(!L.length)return S.accounts.length?`<div class="next calmo"><div class="sl"><strong>Nada para pagar agora</strong><div class="inf">Quando houver conta para pagar neste mês, ela aparece aqui.</div><div class="row wrap">${sbtn('Lançar conta','formTx({done:false})','plus','pri')}</div></div></div>`:'';
  const many=L.length>1;
  return `<div class="next car" role="group" aria-roledescription="carrossel" aria-label="Contas a pagar">${many?`<div class="cartop"><b>O que pagar</b><span>${L.length} a pagar, da mais urgente</span></div>`:''}<div class="cartrack" ${many?'tabindex="0" aria-label="Contas a pagar, use as setas"':''}>${L.map((t,i)=>{const n=daysBetween(T,t.date),c=n<0?'late':n<=3?'soon':'',kind=t.isInv?'Cartão':t.debtId?'Dívida':'Conta';return `<div class="sl ${c}" data-id="${t.id}" role="group" aria-roledescription="item" aria-label="${i+1} de ${L.length}"><div class="when"><b class="n">${brl(t.value)}</b><span class="tag">${kind}</span></div><strong title="${esc(t.desc)}">${esc(t.desc)}</strong><div class="inf"><b>${dueTxt(t.date)}</b> · ${dsh(t.date)}</div><div class="row wrap">${sbtn('Pagar',`settle('${t.id}')`,'check','pri')}${t.isInv?sbtn('Ver fatura',`openInv('${t.c.id}','${t.inv}')`,'card'):t.debtId?sbtn('Ver dívida',"navTo('dividas')",'chain'):sbtn('Ver contas',"navTo('contas')",'cal')}</div></div>`}).join('')}</div>${many?`<div class="carnav">${ibtn('Conta anterior','carGo(-1,1)','left')}<span class="pos n" aria-hidden="true">1 de ${L.length}</span>${ibtn('Próxima conta','carGo(1,1)','right')}<i class="bar"><i></i></i><button type="button" class="btn ic sm bare carpp" onclick="carToggle()"></button></div>`:''}</div>`;
 }
@@ -916,7 +917,7 @@ function wireArea(){
 function billRow(t){
  const T=today(),late=!t.done&&t.date<T,inn=t.type==='in',a=acc(t.accountId),extra=t.isInv?'Cartão':t.debtId?'Dívida':t.ruleId?'Repete':t.n?t.n+'/'+t.of:'';
  const pk=tab==='contas',bx=!pk?'':t.done?'<i class="bsp"></i>':`<input type="checkbox" class="bk" data-id="${esc(t.id)}" data-v="${t.value}" data-t="${t.type}" onchange="selTog(this)" aria-label="Selecionar ${esc(t.desc)}" ${selB.has(t.id)?'checked':''}>`;
- return `<div class="li bill ${pk?'pk':''}" data-k="${t.id}">${bx}<span class="${t.done?'green':late?'red':inn?'blue':''}">${ico(t.done?'check':t.isInv?'card':t.debtId?'chain':inn?'up':'cal')}</span><div class="grow"><b>${esc(t.desc)}</b><div class="small mute">${t.done?(inn?'Recebido':'Pago')+' em '+dsh(eff(t)):late?`<span class="red">Venceu em ${dsh(t.date)}</span>`:t.date===T?'<span class="orange">Vence hoje</span>':(inn?'Previsto para ':'Vence em ')+dsh(t.date)}${a.name?' · '+esc(a.name):''}${extra?' · '+extra:''}</div>${(t.pix||t.bar)&&!inn&&!t.isInv?`<div class="pchips">${t.pix?`<button type="button" class="pchip" onclick="showPix('${t.id}')">${ico('qr')}Pix</button>`:''}${t.bar?`<button type="button" class="pchip" onclick="showBar('${t.id}')">${ico('bars')}Boleto</button>`:''}</div>`:''}</div>${signed(t)}<div class="row">${t.done?'':sbtn(inn?'Receber':'Pagar',`settle('${t.id}')`,'check','pri')}${t.isInv?ibtn('Ver fatura',`openInv('${t.c.id}','${t.inv}')`,'right'):itemMenu(t)}</div></div>`;
+ return `<div class="li bill ${pk?'pk':''}" data-k="${t.id}">${bx}<span class="${t.done?'green':late?'red':inn?'blue':''}">${ico(t.done?'check':t.isInv?'card':t.debtId?'chain':inn?'up':'cal')}</span><div class="grow"><b>${esc(t.desc)}</b><div class="small mute">${t.done?(inn?'Recebido':'Pago')+' em '+dsh(eff(t)):late?`<span class="red">Venceu em ${dsh(t.date)}</span>`:t.date===T?'<span class="orange">Vence hoje</span>':(inn?'Previsto para ':'Vence em ')+dsh(t.date)}${a.name?' · '+esc(a.name):''}${extra?' · '+extra:''}${!t.done&&dupPaid(t)?' · <span class="orange">Parece já pago</span>':''}</div>${(t.pix||t.bar)&&!inn&&!t.isInv?`<div class="pchips">${t.pix?`<button type="button" class="pchip" onclick="showPix('${t.id}')">${ico('qr')}Pix</button>`:''}${t.bar?`<button type="button" class="pchip" onclick="showBar('${t.id}')">${ico('bars')}Boleto</button>`:''}</div>`:''}</div>${signed(t)}<div class="row">${t.done?'':sbtn(inn?'Receber':'Pagar',`settle('${t.id}')`,'check','pri')}${t.isInv?ibtn('Ver fatura',`openInv('${t.c.id}','${t.inv}')`,'right'):itemMenu(t)}</div></div>`;
 }
 function itemMenu(t){
  const pend=!t.done,id=t.id;
@@ -1380,21 +1381,28 @@ function formTx(pre={}){
  };
 }
 function editTx(id){const t=findItem(id);if(!t)return;formTx({...t,date:t.done&&!t.cardId?eff(t):t.date})}
+// Acha um pagamento já feito que parece ser esta mesma conta (mesmo valor, data próxima, nome parecido).
+function similar(a,b){a=word(a).replace(/\s+/g,'');b=word(b).replace(/\s+/g,'');if(!a||!b)return 0;if(a.includes(b)||b.includes(a))return 1;const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return 1-p[n]/Math.max(m,n)}
+function dupPaid(t){
+ if(t.done||t.isInv||t.cardId||!['in','out'].includes(t.type))return null;
+ return real().find(u=>u.done&&!u.cardId&&u.id!==t.id&&u.type===t.type&&Math.abs(Number(u.value)-Number(t.value))<.005&&!(t.ruleId&&u.ruleId===t.ruleId)&&Math.abs(daysBetween(eff(u),t.date))<=40&&similar(u.desc,t.desc)>=.7)||null;
+}
 function settle(id){
  if(!needAcc())return;
  const inv=id.startsWith('inv~'),[,cid,im]=inv?id.split('~'):[],c=inv&&card(cid),v=inv&&invoice(c,im,cardAll(c,invClose(c,im))),t=inv?{desc:'Fatura '+c.name,value:v.rest,type:'out',accountId:c.accountId,date:v.due}:findItem(id);
- if(!t||t.done)return;const inn=t.type==='in';
- openSheet({title:inn?'Receber':'Pagar',sub:esc(t.desc)+' · '+(inn?'previsto para ':'vence em ')+dbr(t.date),body:((t.pix||t.bar)&&!inn&&!inv?`<div class="pixgo">${t.pix?btn('Pagar com Pix (QR Code)',`showPix('${id}')`,{i:'qr',c:'wide'}):''}${t.bar?btn('Ver código de barras do boleto',`showBar('${id}')`,{i:'bars',c:'wide'}):''}</div>`:'')+money('pV',inn?'Valor recebido':'Valor pago',t.value,{req:1,hint:inv?'Pode pagar só uma parte. O resto continua em aberto.':'Mude se o valor veio diferente.'})+`<div class="g2">${inp('pD',inn?'Recebido em':'Pago em',today(),{t:'date'})}${sel('pA','Conta',accOpts(byId(liveAcc(),t.accountId)?t.accountId:defAcc()))}</div>`,foot:actions('savePay',inn?'Confirmar recebimento':'Confirmar pagamento')});
+ if(!t||t.done)return;const inn=t.type==='in',dp=dupPaid(t);
+ openSheet({title:inn?'Receber':'Pagar',sub:esc(t.desc)+' · '+(inn?'previsto para ':'vence em ')+dbr(t.date),body:((t.pix||t.bar)&&!inn&&!inv?`<div class="pixgo">${t.pix?btn('Pagar com Pix (QR Code)',`showPix('${id}')`,{i:'qr',c:'wide'}):''}${t.bar?btn('Ver código de barras do boleto',`showBar('${id}')`,{i:'bars',c:'wide'}):''}</div>`:'')+money('pV',inn?'Valor recebido':'Valor pago',t.value,{req:1,hint:inv?'Pode pagar só uma parte. O resto continua em aberto.':'Mude se o valor veio diferente.'})+(dp?`<div class="note">${ico('shield')}<span>Já existe um lançamento pago parecido: <b>${esc(dp.desc)}</b>, ${brl(dp.value)}, em ${dbr(eff(dp))}. Se é a mesma conta, ela não precisa ser paga de novo.</span></div><div class="row" style="margin:-4px 0 14px">${sbtn('É a mesma: tirar da lista',`closeSheet();skipItem('${id}')`,'check')}</div>`:'')+`<div class="g2">${inp('pD',inn?'Recebido em':'Pago em',today(),{t:'date'})}<div id="pAB">${sel('pA','Conta',accOpts(byId(liveAcc(),t.accountId)?t.accountId:defAcc()))}</div></div>`+seg('pB',inn?'Somar na conta agora?':'Descontar da conta agora?',{s:'Sim',n:inn?'Não, já somei':'Não, já descontei'},'s',{hint:inn?'Escolha "Não" para uma conta que você já recebeu antes e que já está no saldo atual.':'Escolha "Não" para uma conta que você já pagou antes e que já saiu do saldo atual. Ela fica como paga, sem mexer no saldo.'}),foot:actions('savePay',inn?'Confirmar recebimento':'Confirmar pagamento')});
+ const ui=()=>{$('#pAB').hidden=$('#pB').value==='n'};$('#pB').addEventListener('change',ui);ui();
  $('#savePay').onclick=()=>{
-  const value=num('#pV'),date=$('#pD').value;if(!(value>0))return fail('#pV','Informe um valor maior que zero.');if(!okDate('#pD')||date>today())return fail('#pD','Informe uma data até hoje.');
+  const nb=$('#pB').value==='n',value=num('#pV'),date=$('#pD').value;if(!(value>0))return fail('#pV','Informe um valor maior que zero.');if(!okDate('#pD')||date>today())return fail('#pD','Informe uma data até hoje.');
   if(inv&&value>v.rest+.004)return fail('#pV','O valor passa do que falta: '+brl(v.rest)+'.');
   const un=snapshot(),accountId=$('#pA').value;S.meta.lastAcc=accountId;
-  if(inv)S.txs.push({id:uid(),type:'pay',desc:'Fatura '+c.name,value,date,done:true,accountId,invPay:cid+'~'+im});
-  else{const r=byId(S.txs,id),{virtual,...b}=t,n={...b,value,accountId,done:true,doneDate:date};if(r)Object.assign(r,n);else S.txs.push(n)}
+  if(inv)S.txs.push({id:uid(),type:'pay',desc:'Fatura '+c.name,value,date,done:true,accountId,invPay:cid+'~'+im,...(nb?{noBal:1}:{})});
+  else{const r=byId(S.txs,id),{virtual,...b}=t,n={...b,value,accountId,done:true,doneDate:date,...(nb?{noBal:1}:{})};if(r)Object.assign(r,n);else S.txs.push(n)}
   const d=t.debtId&&debt(t.debtId);doneSave(d&&d.id&&debtBal(d)<.005?'Dívida quitada. Parabéns!':inn?'Recebimento registrado.':'Pagamento registrado.',un);
  };
 }
-function unsettle(id){const t=byId(S.txs,id);if(!t)return;const un=snapshot();t.done=false;delete t.doneDate;doneSave('Voltou para em aberto.',un)}
+function unsettle(id){const t=byId(S.txs,id);if(!t)return;const un=snapshot();t.done=false;delete t.doneDate;delete t.noBal;doneSave('Voltou para em aberto.',un)}
 function skipItem(id){const t=findItem(id);if(!t)return;const un=snapshot(),{virtual,...b}=t,r=byId(S.txs,id);if(r)r.skip=true;else S.txs.push({...b,skip:true,done:false});doneSave('Esta vez foi pulada.',un)}
 async function delTx(id){
  const t=byId(S.txs,id);if(!t)return;const un=snapshot(),nexts=t.groupId?S.txs.filter(x=>x.groupId===t.groupId&&x.n>=t.n):[];
