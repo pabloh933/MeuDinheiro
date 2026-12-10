@@ -1,5 +1,5 @@
-/* Guarda o app no aparelho para abrir sem internet. Ao mudar qualquer arquivo, troque VERSION. */
-const VERSION = 'md-20261208d';
+/* Guarda o app no aparelho para abrir sem internet. Os arquivos são conferidos a cada abertura; a VERSION só precisa mudar se este arquivo mudar. */
+const VERSION = 'md-20261209b';
 const FILES = ["index.html", "sync.js", "manifest.webmanifest", "fonts/geist.woff2", "fonts/geist-mono.woff2", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 // index.html e sync.js são obrigatórios; os demais (fontes, ícones, config.js) são guardados se existirem,
 // para um arquivo faltando não travar a atualização sem aviso.
@@ -12,12 +12,22 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Prom
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  const page = e.request.mode === 'navigate';
+  const page = e.request.mode === 'navigate', cfg = u.pathname.endsWith('/config.js');
+  const text = page || /\.(html|js)$/.test(u.pathname);
+  const key = page ? 'index.html' : e.request;
   e.respondWith(caches.open(VERSION).then(async c => {
-    const hit = await c.match(page ? 'index.html' : e.request, { ignoreSearch: true });
-    if (hit && !u.pathname.endsWith('/config.js')) return hit;
-    // config.js: abre já com a cópia guardada e atualiza para a próxima vez.
-    const net = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok && hit) c.put(e.request, r.clone()); return r; });
+    const hit = await c.match(key, { ignoreSearch: true });
+    // Abre já com a cópia guardada e confere a publicação em segundo plano. Se o arquivo mudou, guarda a cópia nova
+    // e avisa a tela, sem depender de alguém trocar o número da VERSION.
+    const old = hit && text && !cfg ? hit.clone() : null; // copia antes de entregar a página, que consome o corpo
+    const net = fetch(e.request, { cache: 'no-cache' }).then(async r => {
+      if (r.ok && (hit || cfg)) {
+        const changed = !!old && (await old.text()) !== (await r.clone().text());
+        await c.put(key, r.clone());
+        if (changed) (await self.clients.matchAll({ type: 'window' })).forEach(w => w.postMessage('update-ready'));
+      }
+      return r;
+    });
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
     return net;
   }));
