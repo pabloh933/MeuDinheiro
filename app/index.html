@@ -1060,9 +1060,11 @@ function whoPanel(){
  const line=k=>{const x=rows.get(k),p=k?byId(S.people,k):null,pc=all>0?Math.max(x.t,0)/all*100:0;return `<div class="wrow"><div class="wr-top">${avatar(p)}<div class="grow"><b>${esc(p?p.name:'Sem pessoa')}</b><div class="small mute">${[...x.c].map(([cid,v])=>esc(card(cid).name)+' <span class="n">'+brl(v)+'</span>').join(' · ')}</div></div><b class="n wr-v">${brl(x.t)}</b></div><div class="wr-bar" aria-hidden="true"><i style="--pc:${k?pcol(k):'var(--line2)'};width:${pc.toFixed(1)}%"></i></div></div>`};
  return `<section class="panel ${col?'col':''}" data-k="w-who" data-col="who"><header><div class="grow cth" role="button" tabindex="0" data-fold aria-expanded="${!col}" ${foldKey('who')}>${ico('chev')}<div><h2>Quem gastou</h2><span class="small mute">Soma de cada pessoa nos cartões</span></div></div>${ibtn('Pessoas','formPeople()','users')}</header><div class="cx"><div class="mnav">${ibtn('Mês anterior','whoShift(-1)','left')}<div class="mn"><small class="mute">Faturas de</small><b>${esc(fmonth(m))}</b></div>${ibtn('Próximo mês','whoShift(1)','right')}</div>${order.length?`<div class="wsec" style="padding-bottom:0">${splitBar(new Map(order.map(k=>[k,rows.get(k).t])))}</div>`:''}${order.map(line).join('')||`<div class="pad small mute">Nenhuma compra nas faturas deste mês.</div>`}${order.length?`<div class="wsum"><span class="mute">Total das faturas</span><b class="n">${brl(all)}</b></div>`:''}${noWho?`<div class="wfoot"><span class="grow small mute">${plural(noWho,'compra sem pessoa','compras sem pessoa')} nos cartões.</span>${sbtn('Atribuir pelos nomes','autoWho()','users')}</div>`:''}</div></section>`;
 }
+// Parcelas do mesmo parcelamento são da mesma pessoa: completa as que ficaram sem, sem mexer nas que já têm.
+function fixGroupWho(){const w=new Map();S.txs.forEach(t=>{if(t.groupId&&whoOk(t.who)&&!w.has(t.groupId))w.set(t.groupId,t.who)});let n=0;S.txs.forEach(t=>{if(t.groupId&&!whoOk(t.who)&&w.has(t.groupId)){t.who=w.get(t.groupId);n++}});return n}
 function setWho(id,pid){
  const r=byId(S.txs,id);
- if(r){pid?r.who=pid:delete r.who;return}
+ if(r){pid?r.who=pid:delete r.who;if(pid&&r.groupId)S.txs.forEach(x=>{if(x.groupId===r.groupId&&!whoOk(x.who))x.who=pid});return}
  const t=findItem(id);if(!t)return;const{virtual,...b}=t;pid?b.who=pid:delete b.who;S.txs.push(b);
 }
 let whoIds=[];
@@ -1298,7 +1300,7 @@ function pixInfo(raw){
 function barInfo(raw){
  const d=String(raw||'').replace(/\D/g,'');if(!d)return null;if(d.length!==47&&d.length!==48)return{bad:1};
  const b=d.length===47?d.slice(0,4)+d[32]+d.slice(33)+d.slice(4,9)+d.slice(10,20)+d.slice(21,31):[0,12,24,36].map(i=>d.slice(i,i+11)).join('');
- const v=d.length===47?parseInt(d.slice(37),10)/100:/^[67]/.test(d.slice(2,3))||d[0]==='8'&&'67'.includes(d[2])?parseInt(b.slice(4,15),10)/100:0;
+ const v=d.length===47?parseInt(d.slice(37),10)/100:d[0]==='8'&&'67'.includes(d[2])?parseInt(b.slice(4,15),10)/100:0;
  return{digits:d,bars:b,amount:Number.isFinite(v)?v:0};
 }
 const fmtBar=d=>{d=String(d||'');return d.length===47?`${d.slice(0,5)}.${d.slice(5,10)} ${d.slice(10,15)}.${d.slice(15,21)} ${d.slice(21,26)}.${d.slice(26,32)} ${d[32]} ${d.slice(33)}`:d.length===48?[0,12,24,36].map(i=>d.slice(i,i+11)+'-'+d[i+11]).join(' '):d};
@@ -1612,23 +1614,40 @@ function keepSettings(){Object.assign(S.meta,{name:val('#sB'),theme:$('#sT').val
 function formSettings(){
  const m=S.meta,kb=Math.round((localStorage.getItem(People.key('md_data'))||'').length/1024);
  openSheet({title:'Ajustes',body:inp('sB','Seu nome',m.name)+seg('sT','Aparência',{auto:'Automática',light:'Clara',dark:'Escura'},m.theme||'auto')+seg('sM','Animações',{auto:'Como no aparelho',on:'Ligadas',off:'Desligadas'},m.mov||'auto',{hint:matchMedia('(prefers-reduced-motion:reduce)').matches?'Este aparelho está com as animações desligadas.':''})+seg('sW','Tela de boas-vindas',{on:'Ligada',off:'Desligada'},Welcome.on()?'on':'off',{hint:'Aparece ao abrir o app. Vale só para este aparelho.'})+`<div class="fs"><h3>Organização</h3><div class="row wrap">${btn('Categorias','keepSettings();formCats()',{i:'edit'})}</div></div><div class="fs"><h3>Aplicativo e nuvem</h3><div class="row wrap">${btn('Perfis','keepSettings();Cloud.manage()',{i:'users'})}${btn('Nuvem','keepSettings();Cloud.panel()',{i:'cloud'})}${isInstalled()?'':btn('Instalar o app','installApp()',{i:'down'})}</div></div><div class="fs"><h3>Versão do app</h3><p class="small mute" id="verTxt" style="margin-bottom:10px">Conferindo…</p><div class="row wrap">${btn('Procurar atualização','checkUpdate()',{i:'down'})}</div></div><div class="fs"><h3>Backup</h3><p class="small mute" style="margin-bottom:10px">${Cloud.on?'Os dados ficam neste aparelho e na sua conta':'Os dados ficam só neste navegador'} (${kb.toLocaleString('pt-BR')} KB usados). ${m.lastBackup?'Último backup: '+dbr(m.lastBackup)+'.':'Nenhum backup feito.'}</p><div class="row wrap">${btn('Exportar backup','backup()',{i:'down'})}${btn('Importar backup',"$('#restoreFile').click()",{i:'up'})}<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></div></div><div class="fs hide-m"><h3>Atalhos do teclado</h3><p class="small"><kbd>Ctrl K</kbd> buscar &nbsp; <kbd>N</kbd> novo &nbsp; <kbd>1</kbd> a <kbd>6</kbd> trocar de tela &nbsp; <kbd>Esc</kbd> fechar</p></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Cancelar</button><button type="button" class="btn pri" data-primary onclick="keepSettings();closeSheet();render();toast('Ajustes salvos.')">Salvar ajustes</button>`});
- appVersion().then(v=>{const e=$('#verTxt');if(e)e.textContent=v?'Instalada neste aparelho: '+v+'. Cada publicação muda esse código. Se ele for diferente em outro aparelho, aquele está desatualizado: toque em Procurar atualização nele.':'Este navegador ainda não guardou o app, então não há versão para mostrar.'});
+ appVersion().then(v=>{const e=$('#verTxt');if(e)e.textContent=v?'Versão '+v.code+(v.date?', publicada em '+v.date.toLocaleDateString('pt-BR')+' às '+v.date.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')+'. Em outro aparelho, se o código for diferente, ele está desatualizado: toque em Procurar atualização nele.'+(upd?' Há uma versão nova pronta: toque em Procurar atualização para abrir.':''):'Este navegador ainda não guardou o app, então não há versão para mostrar.'});
 }
-// Versão instalada neste aparelho: o nome da cópia guardada (md-...) muda a cada publicação.
-async function appVersion(){try{return((await caches.keys()).filter(k=>k.startsWith('md-'))[0])||''}catch(e){return''}}
-// Quando uma versão nova é instalada em segundo plano, a tela continua na antiga até recarregar: avisa e oferece atualizar.
-let upd=false,updWant=false;
-function showUpdate(){if(document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.setAttribute('role','status');d.innerHTML='<span>Nova versão do app instalada.</span><button type="button" class="btn sm pri" onclick="dirty=false;location.reload()">Atualizar agora</button>';document.body.appendChild(d)}
-if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;upd=true;if(updWant){dirty=false;toast('Atualizado. Abrindo a versão nova…');setTimeout(()=>location.reload(),600)}else showUpdate()})}
+// Versão neste aparelho: um código tirado do próprio arquivo guardado (igual em todos os aparelhos com o mesmo app)
+// e a data de publicação. Não depende de ninguém lembrar de trocar um número.
+async function appVersion(){
+ try{
+  const k=(await caches.keys()).find(k=>k.startsWith('md-'));if(!k)return null;
+  const r=await (await caches.open(k)).match('index.html');if(!r)return null;
+  const t=await r.clone().text();let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}
+  const d=r.headers.get('last-modified');
+  return{code:(h>>>0).toString(16).padStart(8,'0').slice(0,7),date:d&&!isNaN(new Date(d))?new Date(d):null};
+ }catch(e){return null}
+}
+// O app abre com a cópia guardada e confere a publicação em segundo plano. Se o arquivo mudou, o service worker avisa
+// e a tela oferece abrir a versão nova.
+let upd=false;
+function showUpdate(){upd=true;if(document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.setAttribute('role','status');d.innerHTML='<span>Nova versão do app disponível.</span><button type="button" class="btn sm pri" onclick="dirty=false;location.reload()">Atualizar agora</button>';document.body.appendChild(d)}
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='update-ready')showUpdate()});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)showUpdate()})}
 async function checkUpdate(){
- if(!('serviceWorker' in navigator)){toast('Este navegador não guarda o app no aparelho. Recarregue a página.',true);return}
  if(upd){dirty=false;location.reload();return}
- const reg=await navigator.serviceWorker.getRegistration();
- if(!reg){toast('O app ainda não está instalado neste aparelho.',true);return}
  if(!navigator.onLine){toast('Sem internet para procurar atualização.',true);return}
- toast('Procurando atualização…');updWant=true;
- try{await reg.update()}catch(e){updWant=false;toast('Não foi possível procurar agora. Tente de novo.',true);return}
- setTimeout(()=>{updWant=false;if(!upd)toast('Você já está na versão mais recente.')},5000);
+ toast('Procurando atualização…');
+ try{
+  if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update().catch(()=>{})}
+  const keys=await caches.keys(),k=keys.find(k=>k.startsWith('md-'));
+  if(!k){location.reload();return}
+  const c=await caches.open(k);let changed=false;
+  for(const f of ['index.html','sync.js']){
+   const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw new Error(f);
+   const old=await c.match(f);if(!old||(await old.clone().text())!==(await r.clone().text())){changed=true;await c.put(f,r.clone())}
+  }
+  if(changed||upd){dirty=false;toast('Atualizado. Abrindo a versão nova…');setTimeout(()=>location.reload(),600)}
+  else toast('Você já está na versão mais recente.');
+ }catch(e){toast('Não foi possível procurar agora. Tente de novo.',true)}
 }
 async function backup(){
  S.meta.lastBackup=today();const name='meu-dinheiro-backup-'+today()+'.json',file=new File([JSON.stringify({app:'meu-dinheiro',...S})],name,{type:'application/json'});
@@ -1800,7 +1819,7 @@ Welcome.start();
 (async()=>{
  if(!await claimTab()){Welcome.close();return}
  loadData();try{await Local.load()}catch(e){toast('Este navegador não deixou abrir o armazenamento. A nuvem fica desligada.',true)}
- migrate();save();applyTheme();render();
+ migrate();fixGroupWho();save();applyTheme();render();
  await Welcome.done;
  enter();Cloud.start();window.ready=true;
  if(Welcome.off)toast('Tela de boas-vindas desligada. Para ligar de novo, abra os Ajustes.');
