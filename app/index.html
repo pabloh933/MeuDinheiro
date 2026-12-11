@@ -506,7 +506,7 @@ function loadData(){try{const raw=localStorage.getItem(People.key('md_data'));if
 loadData();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{if(dead)return;undoFn=null;badge();try{localStorage.setItem(People.key('md_data'),JSON.stringify(S));Cloud.changed()}catch(e){toast('Não foi possível salvar. Exporte um backup e libere espaço no navegador.',true)}};
+const save=()=>{if(dead)return;undoFn=null;badge();try{syncRecv()}catch(e){}try{localStorage.setItem(People.key('md_data'),JSON.stringify(S));Cloud.changed()}catch(e){toast('Não foi possível salvar. Exporte um backup e libere espaço no navegador.',true)}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -579,6 +579,56 @@ function invoices(c,to){
 }
 // Limite usado: todas as compras lançadas (até parcelas futuras), mais as assinaturas até hoje, menos o que foi pago.
 function cardUsed(c){const n=cardAll(c,today()).reduce((n,t)=>n+signC(t),0)-sum(real().filter(t=>t.done&&t.type==='pay'&&String(t.invPay).startsWith(c.id+'~')));return cents(Math.max(n,0))}
+
+/* ----- A receber das pessoas (cartão) ----- */
+// Para cada pessoa, cartão e fatura, mantém uma entrada "a receber" com a soma das compras dela.
+// Entradas já recebidas ficam como estão; compra nova depois disso gera uma entrada só com a diferença.
+function adoptRecv(from,tot){
+ const free=S.txs.filter(t=>t.type==='in'&&!t.cardId&&!t.skip&&!t.recv&&!t.debtId&&!t.ruleId);
+ [...tot.keys()].sort().forEach(k=>{
+  const [cid,inv,who]=k.split('|'),c=card(cid),p=byId(S.people,who),cw=plain(c.name).split(/\s+/).pop(),pn=word(p.name);
+  free.forEach(t=>{
+   if(t.recv)return;const d=' '+word(t.desc)+' ',pos=d.indexOf(' '+pn+' ');
+   if(!pn||pos<0||!plain(t.desc).includes(cw))return;
+   // se o nome de outra pessoa aparece antes na descrição, é dela
+   if(S.people.some(q=>q.id!==who&&word(q.name)&&(i=>i>=0&&i<pos)(d.indexOf(' '+word(q.name)+' '))))return;
+   Object.assign(t,{recv:1,rc:cid,ri:inv,rw:who})
+  })
+ });
+}
+function syncRecv(){
+ const m=S.meta;if(m.recvFrom==='off'||!S.cards.length||!S.people.length)return false;
+ const T=today();let first=false,ch=false;
+ if(!m.recvFrom){
+  m.recvFrom=S.cards.map(c=>invOf(c,T)).sort()[0];first=true;
+  const me=word(m.name||'').split(' ')[0];S.people.forEach(q=>{if(me&&word(q.name)===me)q.nor=1});
+ }
+ const from=m.recvFrom,tot=new Map();
+ S.cards.forEach(c=>{const lim=mAdd(invOf(c,T),1);cardAll(c,addM(T,400)).forEach(t=>{
+  if(!t.who||!whoOk(t.who)||!t.inv||t.inv<from||t.inv>lim||byId(S.people,t.who).nor)return;
+  const k=c.id+'|'+t.inv+'|'+t.who;tot.set(k,cents((tot.get(k)||0)+signC(t)))
+ })});
+ if(first)adoptRecv(from,tot);
+ const mine=S.txs.filter(t=>t.recv),keys=new Set([...tot.keys(),...mine.map(t=>t.rc+'|'+t.ri+'|'+t.rw)]),cat0=byId(S.cats,'c_oi')?'c_oi':'';
+ const drop=new Set();
+ keys.forEach(k=>{
+  const [cid,inv,who]=k.split('|'),c=card(cid),p=byId(S.people,who),have=mine.filter(t=>t.rc===cid&&t.ri===inv&&t.rw===who),done=have.filter(t=>t.done),pend=have.filter(t=>!t.done),got=sum(done);
+  const want=c.id&&p?cents(Math.max((tot.get(k)||0)-got,0)):0;
+  pend.slice(want>.004?1:0).forEach(t=>{drop.add(t);ch=true});
+  if(want<.004)return;
+  if(pend[0]){if(Math.abs(Number(pend[0].value)-want)>.004){pend[0].value=want;ch=true}return}
+  let id='rcv-'+cid+'-'+inv+'-'+who,n=1;while(S.txs.some(x=>x.id===id))id='rcv-'+cid+'-'+inv+'-'+who+'-'+(++n);
+  S.txs.push({id,type:'in',value:want,desc:p.name+' · '+c.name+' · fatura '+inv.slice(5)+'/'+inv.slice(2,4),note:'Criada sozinha a partir das compras dela no cartão.',accountId:c.accountId||'',done:false,date:invClose(c,inv),cat:cat0,recv:1,rc:cid,ri:inv,rw:who});ch=true;
+ });
+ if(drop.size)S.txs=S.txs.filter(t=>!drop.has(t));
+ return ch||first;
+}
+function formRecv(){
+ const T=today(),cur=S.cards.map(c=>invOf(c,T)).sort()[0]||T.slice(0,7),sel0=S.meta.recvFrom||'';
+ const ms=[];for(let k=-3;k<=3;k++)ms.push(mAdd(cur,k));if(sel0&&sel0!=='off'&&!ms.includes(sel0))ms.unshift(sel0);
+ openSheet({title:'Cobrar pessoas do cartão',sub:'A receber automático',body:sel('rcF','Criar a receber a partir da fatura de',opt('off','Desligado',sel0)+ms.map(x=>opt(x,fmonth(x),sel0||cur)).join(''),{hint:'Toda compra no cartão com o nome de uma pessoa vira uma entrada a receber dela, por cartão e fatura. O valor acompanha as compras. Faturas anteriores à escolhida não são alteradas.'})+`<p class="small mute" style="margin-top:12px">Para não cobrar alguém (você mesma, por exemplo), desmarque "Cobrar" em Pessoas. Entradas que você já lançou à mão não são trocadas: se escolher uma fatura antiga, apague as repetidas.</p>`,foot:actions('saveRecv','Salvar')});
+ $('#saveRecv').onclick=()=>{S.meta.recvFrom=$('#rcF').value;closeSheet();save();render();toast(S.meta.recvFrom==='off'?'Cobrança automática desligada.':'Cobrança automática ligada.')};
+}
 
 /* ----- Dívidas ----- */
 const debtPays=d=>S.txs.filter(t=>t.debtId===d.id&&t.done&&!t.skip&&!(d.seen||[]).includes(t.id));
@@ -1118,7 +1168,7 @@ function applyWho(pid){
 }
 // Cadastro de pessoas: renomear, adicionar e remover.
 function formPeople(){
- const row=p=>`<div class="f prow" data-id="${p.id}"><div class="prw"><input class="pn" value="${esc(p.name)}" maxlength="40" aria-label="Nome da pessoa" autocomplete="off">${ibtn('Remover pessoa','delPRow(this)','trash')}</div><small class="mute">${plural(real().filter(t=>t.who===p.id).length,'compra','compras')}</small></div>`;
+ const row=p=>`<div class="f prow" data-id="${p.id}"><div class="prw"><input class="pn" value="${esc(p.name)}" maxlength="40" aria-label="Nome da pessoa" autocomplete="off">${ibtn('Remover pessoa','delPRow(this)','trash')}</div><small class="mute">${plural(real().filter(t=>t.who===p.id).length,'compra','compras')}</small><label class="small" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" class="pc" ${p.nor?'':'checked'}> Cobrar o que ela gasta nos cartões</label></div>`;
  openSheet({title:'Pessoas',sub:'Quem gasta junto com você nos cartões',body:`<div id="pList">${S.people.map(row).join('')}</div>${btn('Adicionar pessoa','addPRow()',{i:'plus'})}<p class="small mute" style="margin-top:14px">Ao lançar uma compra no cartão, escolha quem gastou. A fatura mostra quanto cada pessoa deve. Ao remover alguém, as compras dela ficam sem pessoa.</p>`,foot:actions('savePeople','Salvar')});
  if(!S.people.length)addPRow();
  $('#savePeople').onclick=savePeople;
@@ -1132,7 +1182,7 @@ function savePeople(){
   if(r.dataset.gone){gone.push(id);continue}
   if(!name){if(id)return fail(inp,'Digite o nome ou remova a pessoa.');continue}
   const k=word(name)||plain(name);if(seen.has(k))return fail(inp,'Já existe uma pessoa com esse nome.');seen.add(k);
-  out.push({id:id||'p'+uid(),name});
+  const pc=r.querySelector('.pc'),np={id:id||'p'+uid(),name};if(pc&&!pc.checked)np.nor=1;out.push(np);
  }
  const un=snapshot();
  gone.forEach(id=>{S.txs.forEach(t=>{if(t.who===id)delete t.who});S.rules.forEach(r=>{if(r.who===id)delete r.who})});
@@ -1465,7 +1515,7 @@ function unsettle(id){const t=byId(S.txs,id);if(!t)return;const un=snapshot();t.
 function skipItem(id){const t=findItem(id);if(!t)return;const un=snapshot(),{virtual,...b}=t,r=byId(S.txs,id);if(r)r.skip=true;else S.txs.push({...b,skip:true,done:false});doneSave('Esta vez foi pulada.',un)}
 async function delTx(id){
  const t=byId(S.txs,id);if(!t)return;const un=snapshot(),nexts=t.groupId?S.txs.filter(x=>x.groupId===t.groupId&&x.n>=t.n):[];
- const r=await ask({title:'Excluir este lançamento?',text:t.desc+' · '+brl(t.value)+(nexts.length>1?'\nEle faz parte de um parcelamento.':''),ok:nexts.length>1?'Só este':'Excluir',alt:nexts.length>1?'Este e os próximos '+(nexts.length-1):'',danger:1});if(!r)return;
+ const r=await ask({title:'Excluir este lançamento?',text:t.desc+' · '+brl(t.value)+(nexts.length>1?'\nEle faz parte de um parcelamento.':'')+(t.recv&&!t.done?'\nEsta entrada é criada sozinha a partir das compras da pessoa. Ela volta quando houver nova compra; para parar, desmarque "Cobrar" em Pessoas.':''),ok:nexts.length>1?'Só este':'Excluir',alt:nexts.length>1?'Este e os próximos '+(nexts.length-1):'',danger:1});if(!r)return;
  const ids=r==='alt'?nexts.map(x=>x.id):[id];
  // De uma repetição, guarda a marca de pulada para ela não voltar como pendente.
  if((t.ruleId&&byId(S.rules,t.ruleId))||(t.debtId&&byId(S.debts,t.debtId)&&t.id.startsWith(t.debtId+'-'))){t.skip=true;t.done=false}else S.txs=S.txs.filter(x=>!ids.includes(x.id));
@@ -1702,13 +1752,14 @@ function applyTheme(){if(!S.meta.fosco){S.meta.fosco=1;S.meta.theme='dark'}const
 function keepSettings(){Object.assign(S.meta,{name:val('#sB'),theme:$('#sT').value,mov:$('#sM').value});Welcome.set($('#sW').value==='on');Cloud.rename(S.meta.name);save();applyTheme()}
 function formSettings(){
  const m=S.meta,kb=Math.round((localStorage.getItem(People.key('md_data'))||'').length/1024);
- openSheet({title:'Ajustes',body:inp('sB','Seu nome',m.name)+seg('sT','Aparência',{auto:'Automática',light:'Clara',dark:'Escura'},m.theme||'auto')+seg('sM','Animações',{auto:'Como no aparelho',on:'Ligadas',off:'Desligadas'},m.mov||'auto',{hint:matchMedia('(prefers-reduced-motion:reduce)').matches?'Este aparelho está com as animações desligadas.':''})+seg('sW','Tela de boas-vindas',{on:'Ligada',off:'Desligada'},Welcome.on()?'on':'off',{hint:'Aparece ao abrir o app. Vale só para este aparelho.'})+`<div class="fs"><h3>Organização</h3><div class="row wrap">${btn('Categorias','keepSettings();formCats()',{i:'edit'})}${btn('Contas puladas','keepSettings();formSkipped()',{i:'undo'})}</div></div><div class="fs"><h3>Aplicativo e nuvem</h3><div class="row wrap">${btn('Perfis','keepSettings();Cloud.manage()',{i:'users'})}${btn('Nuvem','keepSettings();Cloud.panel()',{i:'cloud'})}${isInstalled()?'':btn('Instalar o app','installApp()',{i:'down'})}</div></div><div class="fs"><h3>Versão do app</h3><p class="small mute" id="verTxt" style="margin-bottom:10px">Conferindo…</p><p class="small mute" style="margin:-4px 0 10px">Versão ${VERSOES[0].v} · ${VERSOES[0].d}</p><div class="row wrap">${btn('Verificar atualização','checkUpdate()',{i:'down'})}<button type="button" class="btn" onclick="openVersoes()">Histórico de versões · v${VERSOES[0].v}${verVista()!==VERSOES[0].v?' <em style="font-style:normal;background:#e5484d;color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;margin-left:4px">NOVO</em>':''}</button></div></div>${pushHTML()}<div class="fs"><h3>Backup</h3><p class="small mute" style="margin-bottom:10px">${Cloud.on?'Os dados ficam neste aparelho e na sua conta':'Os dados ficam só neste navegador'} (${kb.toLocaleString('pt-BR')} KB usados). ${m.lastBackup?'Último backup: '+dbr(m.lastBackup)+'.':'Nenhum backup feito.'}</p><div class="row wrap">${btn('Exportar backup','backup()',{i:'down'})}${btn('Importar backup',"$('#restoreFile').click()",{i:'up'})}${btn('Cópias automáticas','keepSettings();formAuto()',{i:'clock'})}<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></div></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Cancelar</button><button type="button" class="btn pri" data-primary onclick="keepSettings();closeSheet();render();toast('Ajustes salvos.')">Salvar ajustes</button>`});
+ openSheet({title:'Ajustes',body:inp('sB','Seu nome',m.name)+seg('sT','Aparência',{auto:'Automática',light:'Clara',dark:'Escura'},m.theme||'auto')+seg('sM','Animações',{auto:'Como no aparelho',on:'Ligadas',off:'Desligadas'},m.mov||'auto',{hint:matchMedia('(prefers-reduced-motion:reduce)').matches?'Este aparelho está com as animações desligadas.':''})+seg('sW','Tela de boas-vindas',{on:'Ligada',off:'Desligada'},Welcome.on()?'on':'off',{hint:'Aparece ao abrir o app. Vale só para este aparelho.'})+`<div class="fs"><h3>Organização</h3><div class="row wrap">${btn('Categorias','keepSettings();formCats()',{i:'edit'})}${btn('Contas puladas','keepSettings();formSkipped()',{i:'undo'})}${btn('Cobrar pessoas do cartão','keepSettings();formRecv()',{i:'users'})}</div></div><div class="fs"><h3>Aplicativo e nuvem</h3><div class="row wrap">${btn('Perfis','keepSettings();Cloud.manage()',{i:'users'})}${btn('Nuvem','keepSettings();Cloud.panel()',{i:'cloud'})}${isInstalled()?'':btn('Instalar o app','installApp()',{i:'down'})}</div></div><div class="fs"><h3>Versão do app</h3><p class="small mute" id="verTxt" style="margin-bottom:10px">Conferindo…</p><p class="small mute" style="margin:-4px 0 10px">Versão ${VERSOES[0].v} · ${VERSOES[0].d}</p><div class="row wrap">${btn('Verificar atualização','checkUpdate()',{i:'down'})}<button type="button" class="btn" onclick="openVersoes()">Histórico de versões · v${VERSOES[0].v}${verVista()!==VERSOES[0].v?' <em style="font-style:normal;background:#e5484d;color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;margin-left:4px">NOVO</em>':''}</button></div></div>${pushHTML()}<div class="fs"><h3>Backup</h3><p class="small mute" style="margin-bottom:10px">${Cloud.on?'Os dados ficam neste aparelho e na sua conta':'Os dados ficam só neste navegador'} (${kb.toLocaleString('pt-BR')} KB usados). ${m.lastBackup?'Último backup: '+dbr(m.lastBackup)+'.':'Nenhum backup feito.'}</p><div class="row wrap">${btn('Exportar backup','backup()',{i:'down'})}${btn('Importar backup',"$('#restoreFile').click()",{i:'up'})}${btn('Cópias automáticas','keepSettings();formAuto()',{i:'clock'})}<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></div></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Cancelar</button><button type="button" class="btn pri" data-primary onclick="keepSettings();closeSheet();render();toast('Ajustes salvos.')">Salvar ajustes</button>`});
  appVersion().then(v=>{const e=$('#verTxt');if(!e)return;if(!v){e.textContent='Este navegador ainda não guardou o app, então não há versão para mostrar.';return}e.style.color=upd?'var(--amber,var(--green))':'var(--green)';e.textContent=upd?'Há uma versão nova pronta. Versão atual '+v.code+'.':'Atualizado. Versão '+v.code+'.'});
 }
 // Versão neste aparelho: um código tirado do próprio arquivo guardado (igual em todos os aparelhos com o mesmo app)
 // e a data de publicação. Não depende de ninguém lembrar de trocar um número.
 /* HISTÓRICO DE VERSÕES: para lançar uma nova, copie um bloco, cole NO TOPO e edite. O primeiro da lista é a versão atual. */
 const VERSOES=[
+ {v:'1.7',d:'11/12/2026',m:['Compra no cartão com o nome de uma pessoa vira, sozinha, uma entrada a receber dela, por cartão e fatura (ligar, desligar e escolher a fatura inicial em Ajustes › Cobrar pessoas do cartão; desmarcar "Cobrar" em Pessoas)']},
  {v:'1.6',d:'11/12/2026',m:['Avisos: botão "Testar em todos os aparelhos" em Ajustes (o teste chega em até 10 minutos)']},
  {v:'1.5',d:'11/12/2026',m:['Avisos de vencimento no celular e no computador, mesmo com o app fechado (ativar em Ajustes; exige a configuração do passo 6 do PUBLICAR.md)']},
  {v:'1.4',d:'11/12/2026',m:['Painel: lista "O que muda o saldo" explica a previsão dos próximos 30 dias','Contas puladas: tela para ver e restaurar, em Ajustes e no aviso do Painel','A lista "O que muda o saldo" pode ser recolhida, e o app lembra a sua escolha']},
