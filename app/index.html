@@ -506,7 +506,7 @@ function loadData(){try{const raw=localStorage.getItem(People.key('md_data'));if
 loadData();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{if(dead)return;undoFn=null;try{localStorage.setItem(People.key('md_data'),JSON.stringify(S));Cloud.changed()}catch(e){toast('Não foi possível salvar. Exporte um backup e libere espaço no navegador.',true)}};
+const save=()=>{if(dead)return;undoFn=null;badge();try{localStorage.setItem(People.key('md_data'),JSON.stringify(S));Cloud.changed()}catch(e){toast('Não foi possível salvar. Exporte um backup e libere espaço no navegador.',true)}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -631,6 +631,9 @@ function pendings(to){
  S.cards.forEach(c=>invoices(c,addM(to,1)).forEach(v=>{if(v.rest>.004&&v.due<=to)l.push({id:'inv~'+c.id+'~'+v.inv,isInv:1,type:'out',desc:'Fatura '+c.name,value:v.rest,date:v.due,accountId:c.accountId,c,inv:v.inv})}));
  return l.sort((a,b)=>a.date.localeCompare(b.date)||String(a.desc).localeCompare(String(b.desc)));
 }
+// Número no ícone do app instalado: contas a pagar vencidas ou que vencem hoje.
+let bdT;function badge(){clearTimeout(bdT);bdT=setTimeout(()=>{try{if(!navigator.setAppBadge)return;const n=pendings(today()).filter(t=>t.type==='out').length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}catch(e){}},500)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)badge()});
 function projection(n=30){
  const T=today(),by={};let v=totalBal();
  pendings(addDays(T,n)).forEach(t=>{if(t.accountId&&!counts(t.accountId))return;const d=t.date<T?T:t.date;by[d]=(by[d]||0)+(t.type==='in'?1:-1)*t.value});
@@ -667,20 +670,29 @@ function csvRows(txt){
 }
 function guessCols(rows){
  const at=rows.findIndex(r=>r.some(x=>/^(data|date|dt)\b/.test(plain(x)))&&r.length>1),h=(rows[at]||[]).map(plain),f=re=>h.findIndex(x=>re.test(x)),first=rows.slice(at+1).find(r=>r.length>1&&r.some(x=>dateAny(x)))||[];
- const c={head:at,d:f(/^(data|date|dt)\b/),t:f(/descri|title|estabelecimento|memo|detalhe/),v:-1};
+ const c={head:at,d:f(/^(data|date|dt)\b/),t:f(/descri|title|estabelecimento|memo|detalhe/),v:-1,p:f(/^parcela/),k:f(/^(categoria|category)/)};
  // Vários "valor" (ex.: US$ e R$): usa o que tem número diferente de zero, de preferência em R$.
  {const vs=h.map((x,i)=>/^(valor|value|amount|quantia)/.test(x)?i:-1).filter(i=>i>=0),body=rows.slice(at+1),nz=vs.filter(i=>body.some(r=>Math.abs(moneyAny(r[i],true))>0));c.v=(nz.find(i=>/r\$|brl|reais/.test(h[i]))??nz[0]??vs[0]??-1)}
  if(c.t<0)c.t=f(/hist|^lancamento$/);
  if(c.d<0)c.d=first.findIndex(x=>dateAny(x));if(c.v<0)for(let i=first.length-1;i>=0;i--)if(i!==c.d&&/^[-+(R$\s]*[\d.,]+\)?$/.test(first[i])){c.v=i;break}if(c.t<0)c.t=first.findIndex((x,i)=>i!==c.d&&i!==c.v&&/[a-z]/i.test(x));return c;
 }
-const csvTx=(rows,c)=>rows.slice(c.head+1).map(r=>({date:dateAny(r[c.d]),value:moneyAny(r[c.v],true),desc:(r[c.t]||'Sem descrição').slice(0,140)})).filter(r=>r.date&&r.value);
+// Parcela "9/10" vai para a descrição; 'key' guarda o texto original para reconhecer o que já foi importado.
+const csvTx=(rows,c)=>rows.slice(c.head+1).map(r=>{const raw=(r[c.t]||'Sem descrição').slice(0,140),m=c.p>=0&&String(r[c.p]||'').match(/^(\d+)\s*(?:\/|de)\s*(\d+)$/);return{date:dateAny(r[c.d]),value:moneyAny(r[c.v],true),desc:m&&+m[2]>1?raw+' ('+(+m[1])+'/'+(+m[2])+')':raw,key:raw,bank:c.k>=0?r[c.k]||'':''}}).filter(r=>r.date&&r.value);
+// Categoria que o banco põe no CSV, traduzida para as categorias do app.
+const BANKCAT=[[/medic|odont|saude|farmac|drogar|hospital|clinic|laborat|dentist/,'sau'],[/superm|mercearia|hortifrut|padaria|acougue|atacad/,'mer'],[/restaur|lanchon|aliment|pizz|cafe|delivery|fast food|bares?\b/,'res'],[/transp|combust|posto|taxi|pedagio|estacion|veicul|passagem|automot/,'tra'],[/educa|escola|curso|faculdade|livrar|papelaria/,'edu'],[/assinatur|streaming|software|servicos digit/,'ass'],[/lazer|entreten|cinema|viagem|hotel|turismo|clube|jogos|hospedag/,'laz'],[/constru|mobili|reforma|decora|ferrag|imobili|aluguel/,'mor'],[/vestu|roupa|calcad|varejo|eletron|departamento|magazine|joalh|presente|brinqued|esporte/,'com'],[/imposto|tribut|taxa|governo|multa/,'imp']];
+function bankCat(txt,type){
+ if(!txt||type!=='out')return '';const p=plain(txt),own=S.cats.find(c=>c.type==='out'&&plain(c.name)===p);if(own)return own.id;
+ const hit=BANKCAT.find(([re])=>re.test(p)),id=hit&&'c_'+hit[1];return id&&byId(S.cats,id)?id:'';
+}
 const word=s=>plain(s).replace(/\d+/g,' ').replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim();
 // Prepara a importação: acha repetidos, contas que esta linha paga e a categoria usada antes.
 function prepImport(rows,where,isCard){
- const seen={},used=new Set(),ids=haveIds(),pend=isCard?[]:items(addDays(today(),40)).filter(t=>!t.done&&!t.cardId),learn={};
- S.txs.forEach(t=>{if(t.cat&&t.desc)learn[t.type+word(t.imp||t.desc)]=t.cat});
+ const seen={},used=new Set(),ids=haveIds(),pend=isCard?[]:items(addDays(today(),40)).filter(t=>!t.done&&!t.cardId),cnt={},one={};
+ // A categoria mais usada para a mesma descrição; se não houver, a da primeira palavra quando só uma categoria já foi usada com ela.
+ S.txs.forEach(t=>{if(!t.cat||!t.desc)return;const w=word(t.imp||t.desc),k=t.type+'|'+w,f=t.type+'|'+w.split(' ')[0];(cnt[k]=cnt[k]||{})[t.cat]=(cnt[k][t.cat]||0)+1;(one[f]=one[f]||{})[t.cat]=1});
+ const learn=r=>{const w=word(r.key||r.desc),t=r.value<0?'out':'in',o=cnt[t+'|'+w];if(o)return Object.entries(o).sort((a,b)=>b[1]-a[1])[0][0];const f=one[t+'|'+w.split(' ')[0]],l=f?Object.keys(f):[];return w.length>=4&&l.length===1?l[0]:''};
  return rows.map(r=>{
-  const k=[where,r.fit||'',r.date,r.value,r.desc].join('|'),n=seen[k]=(seen[k]||0)+1,id='i_'+hash(k+'#'+n),type=r.value<0?'out':'in',v=Math.abs(r.value),x={...r,id,type,v,cat:learn[type+word(r.desc)]||''};
+  const k=[where,r.fit||'',r.date,r.value,r.key??r.desc].join('|'),n=seen[k]=(seen[k]||0)+1,id='i_'+hash(k+'#'+n),type=r.value<0?'out':'in',v=Math.abs(r.value),x={...r,id,type,v,cat:learn(r)||bankCat(r.bank,type)};
   if(ids.has(id)||S.txs.some(t=>t.impId===id)){x.st='dup';return x}
   const same=S.txs.find(t=>!t.skip&&t.done&&!used.has(t.id)&&!t.impId&&!String(t.id).startsWith('i_')&&(isCard?t.cardId===where&&t.type===type:effect(t,where)!==0&&(effect(t,where)<0)===(r.value<0))&&Math.abs(t.value-v)<.005&&Math.abs(daysBetween(eff(t),r.date))<=2);
   if(same){used.add(same.id);x.st='same';x.to=same;return x}
@@ -901,6 +913,9 @@ function vPainel(){
 }
 function alertsHTML(late){
  const T=today(),pr=projection(30),neg=pr.find(p=>p.v<0),l=S.meta.lastBackup,d=l?daysBetween(l,T):999,r=[];
+ {const soon=pendings(addDays(T,1)).filter(t=>t.type==='out'&&t.date>=T),h=soon.filter(t=>t.date===T),am=soon.filter(t=>t.date>T);
+  if(h.length)r.push(['cal','orange','Vence hoje: '+plural(h.length,'conta','contas')+', <b class="n">'+brl(sum(h))+'</b>',"billF='out';navTo('contas')"]);
+  if(am.length)r.push(['cal','blue','Vence amanhã: '+plural(am.length,'conta','contas')+', <b class="n">'+brl(sum(am))+'</b>',"billF='out';navTo('contas')"])}
  if(late.length)r.push(['alert','red',plural(late.length,'conta atrasada','contas atrasadas')+': <b class="n">'+brl(sum(late))+'</b>',"billF='out';navTo('contas')"]);
  if(neg&&S.accounts.length)r.push(['alert','orange',neg.d===T?'O saldo não cobre o que vence hoje':'O saldo deve ficar negativo em '+dsh(neg.d),"navTo('contas')"]);
  S.cards.forEach(c=>{const u=cardUsed(c);if(c.limit>0&&u/c.limit>=.9)r.push(['card','orange',esc(c.name)+': '+Math.round(u/c.limit*100)+'% do limite usado',"navTo('cartoes')"])});
@@ -1198,7 +1213,7 @@ function budRows(m){const s=spentBy(m);return S.cats.filter(c=>c.type==='out').m
 function budBar(b){const t=b.done+b.plan,over=b.done>b.lim;return `<button type="button" class="bud" onclick="formBudget('${b.c.id}')"><span>${esc(b.c.name)}</span><span><b class="n ${over?'red':''}">${brl(b.done)}</b> <span class="mute">de <span class="n">${brl(b.lim)}</span></span></span>${bar(b.done,b.lim,over?'red':b.done>b.lim*.8?'w1':'w2')}<small class="${over?'red':t>b.lim?'orange':'mute'}">${over?'Passou <span class="n">'+brl(b.done-b.lim)+'</span>':t>b.lim?'Com o previsto, vai passar <span class="n">'+brl(t-b.lim)+'</span>':'Sobra <span class="n">'+brl(b.lim-t)+'</span>'}${b.plan?` · previsto <span class="n">${brl(b.plan)}</span>`:''}</small></button>`}
 function vPlano(){
  const rows=budRows(month),w=rows.filter(b=>b.lim),wo=rows.filter(b=>!b.lim&&(b.done||b.plan)).sort((a,b)=>b.done-a.done),lim=cents(w.reduce((n,b)=>n+b.lim,0)),sp=cents(w.reduce((n,b)=>n+b.done,0)),none=spentBy(month)[''];
- return page('Planos','Orçamento, metas e relatórios',newBtn('Nova meta'))+`<div class="two2"><div><section class="panel">${monthBar()}<div class="pad">${w.length?`<div class="row sp" style="margin-bottom:6px"><b>Total do orçamento</b><span><b class="n">${brl(sp)}</b> <span class="mute">de <span class="n">${brl(lim)}</span></span></span></div>${bar(sp,lim,sp>lim?'red':'w3')}<div style="height:14px"></div>${w.map(budBar).join('')}`:empty('Defina um limite de gasto para cada categoria.')}${wo.length||none?`<h3 style="margin:18px 0 8px">Sem limite definido</h3>${wo.map(b=>`<div class="row sp" style="padding:6px 0"><button type="button" class="lnk" onclick="formBudget('${b.c.id}')">${esc(b.c.name)}</button><span class="n">${brl(b.done+b.plan)}</span></div>`).join('')}${none&&none.done+none.plan?`<div class="row sp mute" style="padding:6px 0"><span>Sem categoria</span><span class="n">${brl(none.done+none.plan)}</span></div>`:''}`:''}<div class="row wrap" style="margin-top:14px">${sbtn('Definir limite','formBudget()','plus')}${sbtn('Categorias','formCats()','edit')}</div></div></section></div><div><section class="panel"><header><h2>Metas e reserva</h2>${sbtn('Nova','formGoal()','plus')}</header>${S.goals.map(goalHTML).join('')||empty('Guarde dinheiro para uma reserva de emergência, viagem ou compra.',btn('Criar meta','formGoal()',{i:'target'}))}</section></div></div>${reportHTML()}`;
+ return page('Planos','Orçamento, metas e relatórios',btn('Relatório do mês','formReport(month)',{i:'doc'})+newBtn('Nova meta'))+`<div class="two2"><div><section class="panel">${monthBar()}<div class="pad">${w.length?`<div class="row sp" style="margin-bottom:6px"><b>Total do orçamento</b><span><b class="n">${brl(sp)}</b> <span class="mute">de <span class="n">${brl(lim)}</span></span></span></div>${bar(sp,lim,sp>lim?'red':'w3')}<div style="height:14px"></div>${w.map(budBar).join('')}`:empty('Defina um limite de gasto para cada categoria.')}${wo.length||none?`<h3 style="margin:18px 0 8px">Sem limite definido</h3>${wo.map(b=>`<div class="row sp" style="padding:6px 0"><button type="button" class="lnk" onclick="formBudget('${b.c.id}')">${esc(b.c.name)}</button><span class="n">${brl(b.done+b.plan)}</span></div>`).join('')}${none&&none.done+none.plan?`<div class="row sp mute" style="padding:6px 0"><span>Sem categoria</span><span class="n">${brl(none.done+none.plan)}</span></div>`:''}`:''}<div class="row wrap" style="margin-top:14px">${sbtn('Definir limite','formBudget()','plus')}${sbtn('Categorias','formCats()','edit')}</div></div></section></div><div><section class="panel"><header><h2>Metas e reserva</h2>${sbtn('Nova','formGoal()','plus')}</header>${S.goals.map(goalHTML).join('')||empty('Guarde dinheiro para uma reserva de emergência, viagem ou compra.',btn('Criar meta','formGoal()',{i:'target'}))}</section></div></div>${reportHTML()}`;
 }
 function goalHTML(g){
  const s=goalSaved(g),p=g.target>0?Math.round(s/g.target*100):0,left=cents(Math.max(g.target-s,0)),n=g.date?Math.max(1,(parse(g.date).getFullYear()-parse(today()).getFullYear())*12+parse(g.date).getMonth()-parse(today()).getMonth()):0;
@@ -1584,7 +1599,7 @@ function importText(txt,w,cols,flip){
   const pick=[...document.querySelectorAll('.imp [data-i]:checked')].map(c=>L[c.dataset.i]);if(!pick.length){toast('Marque ao menos uma linha.',true);return}
   const un=snapshot(),cats=Object.fromEntries([...document.querySelectorAll('.imp [data-c]')].map(s=>[s.dataset.c,s.value]));
   pick.forEach(x=>{
-   const i=L.indexOf(x),base={id:x.id,desc:x.desc,imp:x.desc,value:x.v,date:x.date,done:true};
+   const i=L.indexOf(x),base={id:x.id,desc:x.desc,imp:x.key||x.desc,value:x.v,date:x.date,done:true};
    if(x.st==='pay'){const{virtual,...b}=x.to,r=byId(S.txs,x.to.id),n={...b,done:true,doneDate:x.date,accountId:id,impId:x.id};if(r)Object.assign(r,n);else S.txs.push(n)}
    else if(x.st==='inv')S.txs.push({...base,type:'pay',desc:'Fatura '+x.to.c.name,accountId:id,invPay:x.to.key});
    else if(isCard)S.txs.push({...base,id:byId(S.txs,x.id)?x.id+'-'+uid():x.id,type:x.type,cardId:id,inv:invOf(card(id),x.date),cat:cats[i]||''});
@@ -1598,7 +1613,7 @@ function importText(txt,w,cols,flip){
 /* ========== Busca rápida ========== */
 function openCmd(){
  const d=$('#cmd');let L=[],on=0;
- const base=[['Novo gasto','minus',()=>formTx()],['Nova entrada','up',()=>formTx({type:'in'})],['Transferência','swap',()=>formTransfer()],['Conta a pagar','cal',()=>formTx({done:false})],['Nova dívida','chain',()=>formDebt()],['Nova meta','target',()=>formGoal()],['Novo cartão','card',()=>formCard()],['Nova conta bancária','bank',()=>formAcc()],['Importar extrato','up',()=>formImport()],['Categorias','edit',()=>formCats()],['Ajustes','gear',()=>formSettings()],['Exportar backup','down',()=>backup()]].map(([t,i,f])=>({t,i,f,s:'Ação'}));
+ const base=[['Novo gasto','minus',()=>formTx()],['Nova entrada','up',()=>formTx({type:'in'})],['Transferência','swap',()=>formTransfer()],['Conta a pagar','cal',()=>formTx({done:false})],['Nova dívida','chain',()=>formDebt()],['Nova meta','target',()=>formGoal()],['Novo cartão','card',()=>formCard()],['Nova conta bancária','bank',()=>formAcc()],['Importar extrato','up',()=>formImport()],['Relatório do mês','doc',()=>formReport()],['Categorias','edit',()=>formCats()],['Ajustes','gear',()=>formSettings()],['Exportar backup','down',()=>backup()]].map(([t,i,f])=>({t,i,f,s:'Ação'}));
  d.innerHTML=`<label class="sr" for="cmdI">Buscar</label><input id="cmdI" autocomplete="off" placeholder="Buscar lançamento, dívida ou ação"><ul role="listbox" id="cmdU"></ul>`;
  const paint=()=>{$('#cmdU').innerHTML=L.map((x,i)=>`<li role="option" data-i="${i}" class="${i===on?'on':''}" aria-selected="${i===on}">${ico(x.i)}<span class="cut">${esc(x.t)}</span><small>${esc(x.s)}</small></li>`).join('')||'<li class="mute">Nada encontrado.</li>';$('#cmdU').children[on]?.scrollIntoView({block:'nearest'})};
  const run=x=>{if(!x)return;d.close();x.f()};
@@ -1613,13 +1628,14 @@ function applyTheme(){if(!S.meta.fosco){S.meta.fosco=1;S.meta.theme='dark'}const
 function keepSettings(){Object.assign(S.meta,{name:val('#sB'),theme:$('#sT').value,mov:$('#sM').value});Welcome.set($('#sW').value==='on');Cloud.rename(S.meta.name);save();applyTheme()}
 function formSettings(){
  const m=S.meta,kb=Math.round((localStorage.getItem(People.key('md_data'))||'').length/1024);
- openSheet({title:'Ajustes',body:inp('sB','Seu nome',m.name)+seg('sT','Aparência',{auto:'Automática',light:'Clara',dark:'Escura'},m.theme||'auto')+seg('sM','Animações',{auto:'Como no aparelho',on:'Ligadas',off:'Desligadas'},m.mov||'auto',{hint:matchMedia('(prefers-reduced-motion:reduce)').matches?'Este aparelho está com as animações desligadas.':''})+seg('sW','Tela de boas-vindas',{on:'Ligada',off:'Desligada'},Welcome.on()?'on':'off',{hint:'Aparece ao abrir o app. Vale só para este aparelho.'})+`<div class="fs"><h3>Organização</h3><div class="row wrap">${btn('Categorias','keepSettings();formCats()',{i:'edit'})}</div></div><div class="fs"><h3>Aplicativo e nuvem</h3><div class="row wrap">${btn('Perfis','keepSettings();Cloud.manage()',{i:'users'})}${btn('Nuvem','keepSettings();Cloud.panel()',{i:'cloud'})}${isInstalled()?'':btn('Instalar o app','installApp()',{i:'down'})}</div></div><div class="fs"><h3>Versão do app</h3><p class="small mute" id="verTxt" style="margin-bottom:10px">Conferindo…</p><p class="small mute" style="margin:-4px 0 10px">Versão ${VERSOES[0].v} · ${VERSOES[0].d}</p><div class="row wrap">${btn('Verificar atualização','checkUpdate()',{i:'down'})}<button type="button" class="btn" onclick="openVersoes()">Histórico de versões · v${VERSOES[0].v}${verVista()!==VERSOES[0].v?' <em style="font-style:normal;background:#e5484d;color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;margin-left:4px">NOVO</em>':''}</button></div></div><div class="fs"><h3>Backup</h3><p class="small mute" style="margin-bottom:10px">${Cloud.on?'Os dados ficam neste aparelho e na sua conta':'Os dados ficam só neste navegador'} (${kb.toLocaleString('pt-BR')} KB usados). ${m.lastBackup?'Último backup: '+dbr(m.lastBackup)+'.':'Nenhum backup feito.'}</p><div class="row wrap">${btn('Exportar backup','backup()',{i:'down'})}${btn('Importar backup',"$('#restoreFile').click()",{i:'up'})}<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></div></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Cancelar</button><button type="button" class="btn pri" data-primary onclick="keepSettings();closeSheet();render();toast('Ajustes salvos.')">Salvar ajustes</button>`});
+ openSheet({title:'Ajustes',body:inp('sB','Seu nome',m.name)+seg('sT','Aparência',{auto:'Automática',light:'Clara',dark:'Escura'},m.theme||'auto')+seg('sM','Animações',{auto:'Como no aparelho',on:'Ligadas',off:'Desligadas'},m.mov||'auto',{hint:matchMedia('(prefers-reduced-motion:reduce)').matches?'Este aparelho está com as animações desligadas.':''})+seg('sW','Tela de boas-vindas',{on:'Ligada',off:'Desligada'},Welcome.on()?'on':'off',{hint:'Aparece ao abrir o app. Vale só para este aparelho.'})+`<div class="fs"><h3>Organização</h3><div class="row wrap">${btn('Categorias','keepSettings();formCats()',{i:'edit'})}</div></div><div class="fs"><h3>Aplicativo e nuvem</h3><div class="row wrap">${btn('Perfis','keepSettings();Cloud.manage()',{i:'users'})}${btn('Nuvem','keepSettings();Cloud.panel()',{i:'cloud'})}${isInstalled()?'':btn('Instalar o app','installApp()',{i:'down'})}</div></div><div class="fs"><h3>Versão do app</h3><p class="small mute" id="verTxt" style="margin-bottom:10px">Conferindo…</p><p class="small mute" style="margin:-4px 0 10px">Versão ${VERSOES[0].v} · ${VERSOES[0].d}</p><div class="row wrap">${btn('Verificar atualização','checkUpdate()',{i:'down'})}<button type="button" class="btn" onclick="openVersoes()">Histórico de versões · v${VERSOES[0].v}${verVista()!==VERSOES[0].v?' <em style="font-style:normal;background:#e5484d;color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;margin-left:4px">NOVO</em>':''}</button></div></div><div class="fs"><h3>Backup</h3><p class="small mute" style="margin-bottom:10px">${Cloud.on?'Os dados ficam neste aparelho e na sua conta':'Os dados ficam só neste navegador'} (${kb.toLocaleString('pt-BR')} KB usados). ${m.lastBackup?'Último backup: '+dbr(m.lastBackup)+'.':'Nenhum backup feito.'}</p><div class="row wrap">${btn('Exportar backup','backup()',{i:'down'})}${btn('Importar backup',"$('#restoreFile').click()",{i:'up'})}${btn('Cópias automáticas','keepSettings();formAuto()',{i:'clock'})}<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></div></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Cancelar</button><button type="button" class="btn pri" data-primary onclick="keepSettings();closeSheet();render();toast('Ajustes salvos.')">Salvar ajustes</button>`});
  appVersion().then(v=>{const e=$('#verTxt');if(!e)return;if(!v){e.textContent='Este navegador ainda não guardou o app, então não há versão para mostrar.';return}e.style.color=upd?'var(--amber,var(--green))':'var(--green)';e.textContent=upd?'Há uma versão nova pronta. Versão atual '+v.code+'.':'Atualizado. Versão '+v.code+'.'});
 }
 // Versão neste aparelho: um código tirado do próprio arquivo guardado (igual em todos os aparelhos com o mesmo app)
 // e a data de publicação. Não depende de ninguém lembrar de trocar um número.
 /* HISTÓRICO DE VERSÕES: para lançar uma nova, copie um bloco, cole NO TOPO e edite. O primeiro da lista é a versão atual. */
 const VERSOES=[
+ {v:'1.3',d:'11/12/2026',m:['Cópias automáticas diárias dos dados, com restauração em Ajustes','Importar CSV: lê a parcela, traduz a categoria do banco e sugere a categoria mais usada','Avisos de contas que vencem hoje e amanhã, e número no ícone do app instalado','Relatório do mês em Planos: entradas, saídas, categorias, maiores gastos e últimos 6 meses']},
  {v:'1.2',d:'10/12/2026',m:['Removidos os atalhos do teclado (Ctrl K, N, 1 a 6) e a seção Atalhos do teclado em Ajustes']},
  {v:'1.1',d:'10/12/2026',m:['Histórico de versões em Ajustes, com a versão atual e o que mudou em cada uma']},
  {v:'1.0',d:'09/12/2026',m:['Primeira versão registrada do Meu Dinheiro']}
@@ -1660,6 +1676,45 @@ async function checkUpdate(){
   else toast('Você já está na versão mais recente.');
  }catch(e){toast('Não foi possível procurar agora. Tente de novo.',true)}
 }
+// Cópias automáticas: uma por dia (o estado de quando o app abre), as últimas 7, só neste aparelho.
+const Auto={
+ key:()=>People.key('md_auto'),
+ list(){try{const l=JSON.parse(localStorage.getItem(Auto.key())||'[]');return Array.isArray(l)?l:[]}catch(e){return[]}},
+ put(l){let x=l.slice(-7);for(;;){try{localStorage.setItem(Auto.key(),JSON.stringify(x));return true}catch(e){if(x.length<=1)return false;x=x.slice(1)}}},
+ run(){try{if(!S.txs.length&&!S.accounts.length)return;const T=today(),l=Auto.list();if(l.length&&l[l.length-1].d===T)return;l.push({d:T,t:Date.now(),n:S.txs.length,s:JSON.stringify(S)});Auto.put(l)}catch(e){}}
+};
+function formReport(m){
+ const T=today(),now=T.slice(0,7);m=m&&m<=now?m:now;const P=mAdd(m,-1),cur=monthSum(m),prev=monthSum(P),res=cents(cur.i-cur.o),sp=spentBy(m),sp0=spentBy(P);
+ const dl=(a,b,up)=>{if(!(b>0))return a>0?'<span class="mute">novo</span>':'';const q=Math.round((a-b)/b*100);return q===0?'<span class="mute">igual</span>':`<span class="${(q>0)===!!up?'green':'red'}">${q>0?'↑':'↓'} ${Math.abs(q)}%</span>`};
+ const rows=Object.entries(sp).map(([c,x])=>({c,v:x.done,old:sp0[c]?sp0[c].done:0})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v),tot=sum(rows,'v'),mx=rows[0]?rows[0].v:0,plan=cents(Object.values(sp).reduce((n,x)=>n+x.plan,0));
+ const L=items(mEnd(m)).concat(real().filter(t=>t.date>mEnd(m)&&t.done&&eff(t).slice(0,7)===m)).map(t=>({...t,d:t.cardId?t.date:eff(t)})).filter(t=>t.d.slice(0,7)===m&&(t.type==='out'||(t.type==='in'&&!t.cardId))&&!(t.type==='out'&&!t.done&&t.date>T));
+ const top=(ty,n)=>L.filter(t=>t.type===ty&&(ty==='in'?t.done:true)).sort((a,b)=>b.value-a.value).slice(0,n);
+ const row=(t,i)=>`<div class="li"><span>${ico(i)}</span><div class="grow"><b>${esc(t.desc)}</b><div class="small mute">${dsh(t.d)}${t.cat?' · '+esc(cat(t.cat).name):''}</div></div><b class="n">${brl(t.value)}</b></div>`;
+ const hist=[5,4,3,2,1,0].map(k=>{const x=mAdd(m,-k),y=monthSum(x);return`<tr><td>${esc(fmonth(x).replace(/ de /,' '))}</td><td class="num n">${brl(y.i)}</td><td class="num n">${brl(y.o)}</td><td class="num n ${y.i-y.o<0?'red':''}">${brl(cents(y.i-y.o))}</td></tr>`}).join('');
+ const rate=cur.i>0?Math.round(res/cur.i*100):null;
+ openSheet({wide:1,title:'Relatório do mês',sub:esc(fmonth(m)),body:`<div class="row sp" style="margin-bottom:14px">${ibtn('Mês anterior',"formReport('"+P+"')",'left')}<b>${esc(fmonth(m))}</b>${m<now?ibtn('Próximo mês',"formReport('"+mAdd(m,1)+"')",'right'):'<span style="width:44px"></span>'}</div>
+ <div class="kpi" style="margin-bottom:18px"><div><small>Entradas</small><b class="n">${brl(cur.i)}</b><small>${dl(cur.i,prev.i,1)}</small></div><div><small>Saídas</small><b class="n">${brl(cur.o)}</b><small>${dl(cur.o,prev.o,0)}</small></div><div><small>${res<0?'Faltou':'Sobrou'}</small><b class="n ${res<0?'red':'green'}">${brl(Math.abs(res))}</b><small class="mute">${rate===null?'':rate>=0?rate+'% das entradas':'gastou mais do que entrou'}</small></div></div>
+ ${m===now?`<p class="small mute" style="margin:-6px 0 16px">Mês em andamento: a comparação é com o mês anterior inteiro.${plan>0?' Ainda a pagar: <b class="n">'+brl(plan)+'</b>, que não entra nas contas acima.':''}</p>`:''}
+ <h3 style="margin:0 0 8px">Para onde foi o dinheiro</h3>${rows.length?rows.map(r=>`<div class="bud" style="cursor:default"><span>${esc(cat(r.c).name)}</span><span><b class="n">${brl(r.v)}</b> <span class="mute">${Math.round(r.v/tot*100)}%</span></span>${bar(r.v,mx,'w2')}<small>${dl(r.v,r.old,0)||'&nbsp;'}${r.old>0?' <span class="mute">vs '+brl(r.old)+' no mês anterior</span>':''}</small></div>`).join(''):'<p class="mute">Nenhum gasto neste mês.</p>'}
+ ${top('out',5).length?`<h3 style="margin:20px 0 4px">Maiores gastos</h3>${top('out',5).map(t=>row(t,'minus')).join('')}`:''}
+ ${top('in',3).length?`<h3 style="margin:20px 0 4px">Maiores entradas</h3>${top('in',3).map(t=>row(t,'up')).join('')}`:''}
+ <h3 style="margin:20px 0 8px">Últimos 6 meses</h3><div class="tw"><table><thead><tr><th>Mês</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Resultado</th></tr></thead><tbody>${hist}</tbody></table></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Fechar</button>`});
+}
+function formAuto(){
+ const l=Auto.list().slice().reverse();
+ openSheet({title:'Cópias automáticas',sub:'Uma por dia, as últimas 7, guardadas só neste aparelho',body:l.length?`<p class="small mute" style="margin-bottom:12px">Cada cópia é o estado dos seus dados na primeira vez que o app abriu naquele dia. Restaurar troca os dados atuais e dá para desfazer logo depois. Isso não substitui o backup exportado: se o aparelho for perdido, as cópias vão junto.</p>${l.map(x=>`<div class="li"><span>${ico('clock')}</span><div class="grow"><b>${esc(dbr(x.d))}</b><div class="small mute">${plural(x.n,'lançamento','lançamentos')}</div></div>${btn('Restaurar','restoreAuto('+x.t+')')}</div>`).join('')}`:'<p class="mute">Ainda não há cópias. A primeira é feita na próxima vez que você abrir o app.</p>',foot:`<button type="button" class="btn" onclick="tryClose()">Fechar</button>`});
+}
+async function restoreAuto(t){
+ const x=Auto.list().find(c=>c.t===t);if(!x)return;let d;
+ try{d=JSON.parse(x.s);if(!Array.isArray(d.txs)||!dataOk(d))throw Error()}catch(e){toast('Esta cópia não pôde ser lida.',true);return}
+ if(!await ask({title:'Voltar para '+dbr(x.d)+'?',text:'Os dados atuais serão trocados por esta cópia ('+plural(x.n,'lançamento','lançamentos')+').'+(Cloud.on?'\nA troca vale também para a nuvem e os outros aparelhos.':''),ok:'Restaurar',danger:1}))return;
+ const un=snapshot();if(useData(d))toast('Cópia de '+dbr(x.d)+' restaurada.',0,un);
+}
+function useData(d){
+ delete d.app;if(d.meta&&typeof d.meta==='object'){delete d.meta.syncGen;delete d.meta.syncUid;delete d.meta.syncMail}const link=Cloud.tag();
+ try{localStorage.setItem(People.key('md_data'),JSON.stringify(d))}catch(e){save();toast('Não há espaço para restaurar. Nada foi alterado.',true);return false}
+ S=d;migrate();Object.assign(S.meta,link);{const p=People.get(People.cur);if(p&&p.name)S.meta.name=p.name}save();applyTheme();closeSheet();render();return true;
+}
 async function backup(){
  S.meta.lastBackup=today();const name='meu-dinheiro-backup-'+today()+'.json',file=new File([JSON.stringify({app:'meu-dinheiro',...S})],name,{type:'application/json'});
  // No celular com o app instalado, abre o menu de compartilhar (Drive, iCloud, WhatsApp).
@@ -1670,9 +1725,7 @@ async function restoreBackup(input){
  const file=input.files[0];if(!file)return;let d;
  try{d=JSON.parse(await file.text());if(d.app!=='meu-dinheiro'||!Array.isArray(d.txs)||!dataOk(d))throw Error()}catch(e){toast('Arquivo inválido ou de outro aplicativo.',true);return}finally{input.value=''}
  if(!await ask({title:'Substituir os dados atuais?',text:'Os dados do perfil em uso agora serão trocados pelo conteúdo do backup. Os outros perfis não mudam.'+(Cloud.on?'\nA troca vale também para a nuvem e os outros aparelhos.':''),ok:'Substituir',danger:1}))return;
- delete d.app;if(d.meta&&typeof d.meta==='object'){delete d.meta.syncGen;delete d.meta.syncUid;delete d.meta.syncMail}const link=Cloud.tag();
- try{localStorage.setItem(People.key('md_data'),JSON.stringify(d))}catch(e){save();toast('Não há espaço para restaurar o backup. Nada foi alterado.',true);return}
- S=d;migrate();Object.assign(S.meta,link);{const p=People.get(People.cur);if(p&&p.name)S.meta.name=p.name}save();applyTheme();closeSheet();render();toast('Backup restaurado.');
+ Auto.run();if(useData(d))toast('Backup restaurado.');
 }
 
 /* ========== Movimento e gestos ========== */
@@ -1824,7 +1877,7 @@ Welcome.start();
 (async()=>{
  if(!await claimTab()){Welcome.close();return}
  loadData();try{await Local.load()}catch(e){toast('Este navegador não deixou abrir o armazenamento. A nuvem fica desligada.',true)}
- migrate();fixGroupWho();save();applyTheme();render();
+ migrate();fixGroupWho();Auto.run();save();applyTheme();render();
  await Welcome.done;
  enter();Cloud.start();window.ready=true;
  if(Welcome.off)toast('Tela de boas-vindas desligada. Para ligar de novo, abra os Ajustes.');

@@ -84,3 +84,10 @@ Ao lançar um gasto que ainda não foi pago, cole o **Pix copia e cola** no camp
 ## Atualizações e versão do app
 O app abre com a cópia guardada no aparelho e, em segundo plano, confere se os arquivos publicados mudaram (`index.html` e `sync.js`). Se mudaram, guarda a cópia nova e mostra o aviso **Nova versão do app disponível** com o botão **Atualizar agora**. Não é preciso trocar nenhum número de versão ao publicar. Em **Ajustes > Versão do app** aparecem o código da versão (igual em todos os aparelhos que têm o mesmo app) e a data de publicação, e o botão **Procurar atualização** confere na hora. Se o código for diferente em outro aparelho, aquele está desatualizado.
 
+
+## Novidades
+
+- **Cópias automáticas** (Ajustes › Backup): uma por dia, as últimas 7, guardadas só no aparelho. Dá para restaurar e desfazer. Não substitui o backup exportado.
+- **Importar CSV**: a coluna "Parcela" (9/10) vai para a descrição, a categoria do banco é traduzida para as suas categorias e a categoria mais usada para a mesma descrição é sugerida.
+- **Avisos de vencimento**: o Painel mostra o que vence hoje e amanhã. No app instalado, o ícone ganha um número com as contas vencidas ou que vencem hoje (onde o aparelho aceita). Não há notificação com o app fechado: isso exige um servidor de envio.
+- **Relatório do mês** (Planos › Relatório do mês): entradas, saídas, quanto sobrou, gasto por categoria com comparação com o mês anterior, maiores gastos e os últimos 6 meses.
