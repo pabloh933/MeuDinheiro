@@ -1,6 +1,6 @@
 // Rode com: node avisos/montar.teste.mjs
 import assert from 'node:assert/strict';
-import { agoraEm, maisDia, texto, planejar } from './montar.mjs';
+import { agoraEm, maisDia, texto, planejar, testes } from './montar.mjs';
 const sub = { endpoint: 'https://x/y', keys: { p256dh: 'a', auth: 'b' } };
 const it = [{ d: '2026-12-10', n: 'Internet', v: 90 }, { d: '2026-12-11', n: 'Luz', v: 350 }, { d: '2026-12-11', n: 'Água', v: 65.54 }, { d: '2026-12-12', n: 'Condomínio', v: 70 }, { d: '2027-01-10', n: 'Casa', v: 650 }];
 // 11/12 às 08:10 em São Paulo = 11:10 UTC
@@ -32,4 +32,12 @@ assert.deepEqual(r.map(x => x.id).sort(), ['u1.a', 'u1.b']);
 assert.equal(planejar([doc('u1.a', { u: 1 }), doc('u1.b', { u: 2, items: [] })], quando).length, 0);
 // documento quebrado ou sem inscrição é ignorado
 assert.equal(planejar([{ id: 'u2.x', j: 'não é json' }, { id: 'u2.y', j: '{"hour":8}' }], quando).length, 0);
+// pedido de teste: vai para todos os aparelhos do usuário, uma vez só, e expira em 6 horas
+const agoraMs = quando.getTime();
+const dq = (id, q) => doc(id, { q });
+assert.equal(testes([dq('u1.a', agoraMs - 6e4), doc('u1.b', {}), doc('u2.c', {})], quando).length, 2);
+assert.equal(testes([dq('u1.a', agoraMs - 6e4)], quando, { u1: agoraMs - 6e4 }).length, 0);
+assert.equal(testes([dq('u1.a', agoraMs - 6e4)], quando, { u1: agoraMs - 2e5 }).length, 1);
+assert.equal(testes([dq('u1.a', agoraMs - 7 * 36e5)], quando).length, 0);
+assert.equal(testes([doc('u1.a', {})], quando).length, 0);
 console.log('ok');

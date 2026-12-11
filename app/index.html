@@ -1644,7 +1644,7 @@ const Push={
   if(!Push.on()||!Cloud.on)return;
   const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
   if(!sub){localStorage.removeItem('md_push');return}
-  const j=sub.toJSON(),body={sub:{endpoint:j.endpoint,keys:j.keys},hour:Push.hour(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo',items:Push.items()},sig=JSON.stringify(body);
+  const j=sub.toJSON(),body={sub:{endpoint:j.endpoint,keys:j.keys},hour:Push.hour(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo',items:Push.items()},q=+localStorage.getItem('md_push_q')||0;if(q&&Date.now()-q<864e5)body.q=q;const sig=JSON.stringify(body);
   if(!force&&sig===Push.last)return;
   await Cloud.pushDoc(Push.dev(),{...body,u:Date.now()});Push.last=sig;
  }
@@ -1657,7 +1657,7 @@ function pushHTML(){
  else if(!Cloud.enabled||!Push.key())h='Os avisos ainda não foram configurados neste app.';
  else if(!Cloud.on)h='Entre na nuvem primeiro. O aviso é enviado por um servidor, que precisa saber quais contas vencem.';
  else if(Notification.permission==='denied')h='As notificações estão bloqueadas para este app. Libere nas configurações do aparelho ou do navegador e volte aqui.';
- else if(Push.on())h=`<p class="small mute" style="margin-bottom:10px">Ativados neste aparelho. Você recebe no máximo um aviso por dia, quando houver conta vencendo hoje, amanhã ou atrasada.</p>${sel('pH','Horário do aviso',[6,7,8,9,10,12,18,20].map(x=>opt(x,x+'h',Push.hour())).join(''),{a:'onchange="pushHour(this.value)"'})}<div class="row wrap">${btn('Enviar um teste','pushTest()',{i:'msg'})}${btn('Desativar','pushOff()',{i:'x'})}</div>`;
+ else if(Push.on())h=`<p class="small mute" style="margin-bottom:10px">Ativados neste aparelho. Você recebe no máximo um aviso por dia, quando houver conta vencendo hoje, amanhã ou atrasada.</p>${sel('pH','Horário do aviso',[6,7,8,9,10,12,18,20].map(x=>opt(x,x+'h',Push.hour())).join(''),{a:'onchange="pushHour(this.value)"'})}<div class="row wrap">${btn('Testar neste aparelho','pushTest()',{i:'msg'})}${btn('Testar em todos os aparelhos','pushTestAll()',{i:'msg'})}${btn('Desativar','pushOff()',{i:'x'})}</div>`;
  else h=`<p class="small mute" style="margin-bottom:10px">Receba no celular ou no computador um aviso das contas que vencem hoje e amanhã, mesmo com o app fechado.</p><div class="row wrap">${btn('Ativar avisos neste aparelho','pushOn()',{i:'msg'})}</div>`;
  return `<div class="fs"><h3>Avisos de vencimento</h3>${h.startsWith('<')?h:`<p class="small mute">${h}</p>`}</div>`;
 }
@@ -1677,6 +1677,11 @@ async function pushOff(){
 function pushHour(v){localStorage.setItem('md_push_h',v);Push.sync(true).then(()=>toast('Horário salvo.')).catch(()=>toast('Não foi possível salvar o horário agora.',true))}
 async function pushTest(){
  try{const reg=await navigator.serviceWorker.ready;await reg.showNotification('Meu Dinheiro',{body:'Teste: as notificações estão funcionando neste aparelho.',icon:'icons/icon-192.png',tag:'md-teste'})}catch(e){toast('Não foi possível mostrar o teste.',true)}
+}
+
+async function pushTestAll(){
+ try{localStorage.setItem('md_push_q',Date.now());await Push.sync(true);pushTest();toast('Pedido enviado. Os outros aparelhos recebem o teste em até 10 minutos.')}
+ catch(e){toast('Não foi possível pedir o teste agora. Confira a conexão.',true)}
 }
 
 /* ========== Busca rápida ========== */
@@ -1704,6 +1709,7 @@ function formSettings(){
 // e a data de publicação. Não depende de ninguém lembrar de trocar um número.
 /* HISTÓRICO DE VERSÕES: para lançar uma nova, copie um bloco, cole NO TOPO e edite. O primeiro da lista é a versão atual. */
 const VERSOES=[
+ {v:'1.6',d:'11/12/2026',m:['Avisos: botão "Testar em todos os aparelhos" em Ajustes (o teste chega em até 10 minutos)']},
  {v:'1.5',d:'11/12/2026',m:['Avisos de vencimento no celular e no computador, mesmo com o app fechado (ativar em Ajustes; exige a configuração do passo 6 do PUBLICAR.md)']},
  {v:'1.4',d:'11/12/2026',m:['Painel: lista "O que muda o saldo" explica a previsão dos próximos 30 dias','Contas puladas: tela para ver e restaurar, em Ajustes e no aviso do Painel','A lista "O que muda o saldo" pode ser recolhida, e o app lembra a sua escolha']},
  {v:'1.3',d:'11/12/2026',m:['Cópias automáticas diárias dos dados, com restauração em Ajustes','Importar CSV: lê a parcela, traduz a categoria do banco e sugere a categoria mais usada','Avisos de contas que vencem hoje e amanhã, e número no ícone do app instalado','Relatório do mês em Planos: entradas, saídas, categorias, maiores gastos e últimos 6 meses']},

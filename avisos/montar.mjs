@@ -37,3 +37,17 @@ export function planejar(docs, agora, enviados = {}, forcar = false) {
   }
   return out;
 }
+
+// Pedido de teste: qualquer aparelho do mesmo usuário grava q (hora do pedido) no seu cadastro.
+// vistos: {uid: último q já atendido}. Devolve um envio para cada aparelho do usuário.
+export function testes(docs, agora, vistos = {}) {
+  const lidos = docs.map(d => { try { return { id: d.id, uid: d.id.split('.')[0], ...JSON.parse(d.j) }; } catch { return null; } }).filter(x => x && x.sub && x.sub.endpoint && x.sub.keys);
+  const q = {};
+  lidos.forEach(x => { const n = Number(x.q) || 0; if (n && n > (q[x.uid] || 0)) q[x.uid] = n; });
+  const out = [];
+  for (const uid in q) {
+    if (q[uid] <= (vistos[uid] || 0) || agora.getTime() - q[uid] > 6 * 36e5) continue;
+    for (const x of lidos) if (x.uid === uid) out.push({ id: x.id, uid, q: q[uid], sub: x.sub, payload: { title: 'Meu Dinheiro', body: 'Teste: os avisos estão funcionando neste aparelho.', tag: 'md-teste', url: './' } });
+  }
+  return out;
+}

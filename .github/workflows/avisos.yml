@@ -1,9 +1,9 @@
-# Envia os avisos de vencimento para os aparelhos que ativaram em Ajustes. Roda sozinho a cada 30 minutos.
+# Envia os avisos de vencimento para os aparelhos que ativaram em Ajustes. Roda sozinho a cada 10 minutos.
 # Precisa dos segredos FIREBASE_SERVICE_ACCOUNT e VAPID_PRIVATE_KEY (veja PUBLICAR.md, passo 6). Sem eles, não faz nada.
 name: Avisos
 on:
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '*/10 * * * *'
   workflow_dispatch:
     inputs:
       forcar:

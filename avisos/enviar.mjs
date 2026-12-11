@@ -1,7 +1,7 @@
 // Roda no GitHub Actions. Lê os cadastros de aviso (coleção push), manda as notificações que estão na hora
 // e anota o que já foi enviado (coleção pushlog). Não escreve nomes nem valores no log, que é público.
 import { readFileSync } from 'node:fs';
-import { planejar } from './montar.mjs';
+import { planejar, testes } from './montar.mjs';
 
 const sa = process.env.FIREBASE_SERVICE_ACCOUNT, priv = process.env.VAPID_PRIVATE_KEY, forcar = process.env.FORCAR === 'true';
 if (!sa || !priv) { console.log('Avisos ainda não configurados: faltam os segredos FIREBASE_SERVICE_ACCOUNT e VAPID_PRIVATE_KEY. Nada a fazer.'); process.exit(0); }
@@ -31,5 +31,17 @@ for (const p of plano) {
     else { falhas++; console.log('Falha ao enviar (código ' + (e.statusCode || e.code || '?') + ').'); }
   }
 }
-console.log(`Cadastros: ${docs.length}. Enviados: ${ok}. Falhas: ${falhas}. Cadastros removidos: ${removidos}.${forcar ? ' (envio forçado)' : ''}`);
+// Pedidos de teste feitos pelo botão "Testar em todos os aparelhos".
+const vistos = {};
+const ids = [...new Set(docs.map(d => d.id.split('.')[0]))];
+if (ids.length) (await db.getAll(...ids.map(u => db.doc('pushlog/q-' + u)))).forEach(s => { if (s.exists) vistos[s.id.slice(2)] = s.get('q'); });
+let testados = 0;
+const feitos = {};
+for (const p of testes(docs, new Date(), vistos)) {
+  try { await webpush.sendNotification(p.sub, JSON.stringify(p.payload), { TTL: 3600, urgency: 'high' }); testados++; }
+  catch (e) { if (e.statusCode === 404 || e.statusCode === 410) { await db.doc('push/' + p.id).delete(); removidos++; } else { falhas++; console.log('Falha no teste (código ' + (e.statusCode || e.code || '?') + ').'); } }
+  feitos[p.uid] = p.q;
+}
+for (const u in feitos) await db.doc('pushlog/q-' + u).set({ q: feitos[u] });
+console.log(`Cadastros: ${docs.length}. Enviados: ${ok}. Falhas: ${falhas}. Cadastros removidos: ${removidos}. Testes: ${testados}.${forcar ? ' (envio forçado)' : ''}`);
 process.exit(falhas && !ok ? 1 : 0);
