@@ -69,6 +69,23 @@ Se enviar os arquivos pelo site do GitHub, confira se a pasta `.github` também 
 
 Cada pessoa entra com o próprio e-mail e senha, pelo botão da nuvem. Espere aparecer **Sincronizado**.
 
+## 6. Avisos de vencimento no celular (opcional)
+
+Com isto, o app avisa as contas que vencem hoje, amanhã ou atrasadas, mesmo fechado. Quem manda o aviso é o GitHub, a cada 30 minutos, e não custa nada. Depende da nuvem (passos 1 a 4).
+
+1. **Regras:** abra `firestore.rules`, copie o conteúdo e publique de novo em **Firestore Database > Regras** (passo 3). Há uma regra nova para o cadastro dos avisos.
+2. **Chave do servidor:** no Firebase, abra **Configurações do projeto > Contas de serviço** e clique em **Gerar nova chave privada**. Vai baixar um arquivo `.json`.
+3. **Segredos no GitHub:** no repositório, abra **Settings > Secrets and variables > Actions > New repository secret** e crie dois:
+   - `FIREBASE_SERVICE_ACCOUNT`: cole **todo** o conteúdo do arquivo `.json`.
+   - `VAPID_PRIVATE_KEY`: a chave privada dos avisos (a pública já está no `app/config.js`, campo `vapid`).
+4. **Testar:** na aba **Actions**, escolha **Avisos**, clique em **Run workflow**, marque **Enviar agora** e rode. No log deve aparecer "Enviados: 1" (ou mais).
+5. **Em cada aparelho:** abra o app, entre na nuvem, vá em **Ajustes > Avisos de vencimento** e toque em **Ativar avisos neste aparelho**. No iPhone, o app precisa estar instalado na tela inicial (iOS 16.4 ou mais novo).
+
+Cada aparelho escolhe o horário do aviso. O app manda ao servidor só a lista de contas a pagar dos próximos 45 dias (nome, valor e data), no seu cadastro, que só você lê. O log do GitHub é público, mas o programa não escreve nomes nem valores nele.
+
+Para trocar as chaves dos avisos, rode `node avisos/gerar-chaves.mjs`, ponha a chave pública em `app/config.js`, a privada no segredo `VAPID_PRIVATE_KEY`, e ative os avisos de novo em cada aparelho.
+O GitHub desliga agendamentos de repositórios sem nenhuma atividade por 60 dias. Se isso acontecer, é só reativar em **Actions > Avisos**.
+
 ## Para atualizar
 
 ```

@@ -9,5 +9,14 @@ service cloud.firestore {
         && request.resource.data.t == request.time
         && request.resource.data.get('j', '').size() < 950000;
     }
+    // Cadastro dos avisos de vencimento: um documento por aparelho, com o id uid.aparelho.
+    // Só quem é dono escreve. Quem envia os avisos (o GitHub Actions) usa a conta de serviço, que não passa por estas regras.
+    match /push/{id} {
+      allow get, delete: if request.auth != null && id.matches(request.auth.uid + '[.].+');
+      allow create, update: if request.auth != null && id.matches(request.auth.uid + '[.].+')
+        && request.resource.data.keys().hasOnly(['j'])
+        && request.resource.data.j is string
+        && request.resource.data.j.size() < 30000;
+    }
   }
 }

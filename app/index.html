@@ -1630,6 +1630,55 @@ function importText(txt,w,cols,flip){
  };
 }
 
+/* ========== Avisos de vencimento (notificação no aparelho, enviada por um servidor) ========== */
+const Push={
+ sup:()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,
+ key:()=>(window.MD_CLOUD||{}).vapid||'',
+ dev(){let d=localStorage.getItem('md_dev');if(!d){d=uid();localStorage.setItem('md_dev',d)}return d},
+ on:()=>localStorage.getItem('md_push')==='1',
+ hour:()=>{const h=+localStorage.getItem('md_push_h');return Number.isInteger(h)&&h>=5&&h<=20?h:8},
+ // As contas a pagar dos próximos 45 dias (e as atrasadas): o servidor escolhe o que avisar em cada dia.
+ items:()=>pendings(addDays(today(),45)).filter(t=>t.type==='out'&&(!t.accountId||counts(t.accountId))).slice(0,120).map(t=>({d:t.date,v:t.value,n:String(t.desc||'Conta').slice(0,40)})),
+ last:'',
+ async sync(force){
+  if(!Push.on()||!Cloud.on)return;
+  const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+  if(!sub){localStorage.removeItem('md_push');return}
+  const j=sub.toJSON(),body={sub:{endpoint:j.endpoint,keys:j.keys},hour:Push.hour(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo',items:Push.items()},sig=JSON.stringify(body);
+  if(!force&&sig===Push.last)return;
+  await Cloud.pushDoc(Push.dev(),{...body,u:Date.now()});Push.last=sig;
+ }
+};
+let pushT;function pushLater(){clearTimeout(pushT);pushT=setTimeout(()=>{try{if(Push.on())Push.sync().catch(()=>{})}catch(e){}},4000)}
+const b64u=s=>{const r=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+function pushHTML(){
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);let h;
+ if(!Push.sup())h=ios&&!isInstalled()?'No iPhone, instale o app (Compartilhar › Adicionar à Tela de Início) e abra pelo ícone. Só então dá para ativar os avisos.':'Este navegador não aceita notificações.';
+ else if(!Cloud.enabled||!Push.key())h='Os avisos ainda não foram configurados neste app.';
+ else if(!Cloud.on)h='Entre na nuvem primeiro. O aviso é enviado por um servidor, que precisa saber quais contas vencem.';
+ else if(Notification.permission==='denied')h='As notificações estão bloqueadas para este app. Libere nas configurações do aparelho ou do navegador e volte aqui.';
+ else if(Push.on())h=`<p class="small mute" style="margin-bottom:10px">Ativados neste aparelho. Você recebe no máximo um aviso por dia, quando houver conta vencendo hoje, amanhã ou atrasada.</p>${sel('pH','Horário do aviso',[6,7,8,9,10,12,18,20].map(x=>opt(x,x+'h',Push.hour())).join(''),{a:'onchange="pushHour(this.value)"'})}<div class="row wrap">${btn('Enviar um teste','pushTest()',{i:'msg'})}${btn('Desativar','pushOff()',{i:'x'})}</div>`;
+ else h=`<p class="small mute" style="margin-bottom:10px">Receba no celular ou no computador um aviso das contas que vencem hoje e amanhã, mesmo com o app fechado.</p><div class="row wrap">${btn('Ativar avisos neste aparelho','pushOn()',{i:'msg'})}</div>`;
+ return `<div class="fs"><h3>Avisos de vencimento</h3>${h.startsWith('<')?h:`<p class="small mute">${h}</p>`}</div>`;
+}
+async function pushOn(){
+ try{
+  if(await Notification.requestPermission()!=='granted'){toast('Permissão negada. Libere as notificações nas configurações.',true);keepSettings();formSettings();return}
+  const reg=await navigator.serviceWorker.ready,old=await reg.pushManager.getSubscription();if(old)await old.unsubscribe();
+  await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(Push.key())});
+  localStorage.setItem('md_push','1');await Push.sync(true);toast('Avisos ativados neste aparelho.');
+ }catch(e){localStorage.removeItem('md_push');toast('Não foi possível ativar os avisos: '+(e.message||e.name),true)}
+ keepSettings();formSettings();
+}
+async function pushOff(){
+ try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();await Cloud.pushDoc(Push.dev(),null).catch(()=>{})}catch(e){}
+ localStorage.removeItem('md_push');Push.last='';toast('Avisos desativados neste aparelho.');keepSettings();formSettings();
+}
+function pushHour(v){localStorage.setItem('md_push_h',v);Push.sync(true).then(()=>toast('Horário salvo.')).catch(()=>toast('Não foi possível salvar o horário agora.',true))}
+async function pushTest(){
+ try{const reg=await navigator.serviceWorker.ready;await reg.showNotification('Meu Dinheiro',{body:'Teste: as notificações estão funcionando neste aparelho.',icon:'icons/icon-192.png',tag:'md-teste'})}catch(e){toast('Não foi possível mostrar o teste.',true)}
+}
+
 /* ========== Busca rápida ========== */
 function openCmd(){
  const d=$('#cmd');let L=[],on=0;
@@ -1648,13 +1697,14 @@ function applyTheme(){if(!S.meta.fosco){S.meta.fosco=1;S.meta.theme='dark'}const
 function keepSettings(){Object.assign(S.meta,{name:val('#sB'),theme:$('#sT').value,mov:$('#sM').value});Welcome.set($('#sW').value==='on');Cloud.rename(S.meta.name);save();applyTheme()}
 function formSettings(){
  const m=S.meta,kb=Math.round((localStorage.getItem(People.key('md_data'))||'').length/1024);
- openSheet({title:'Ajustes',body:inp('sB','Seu nome',m.name)+seg('sT','Aparência',{auto:'Automática',light:'Clara',dark:'Escura'},m.theme||'auto')+seg('sM','Animações',{auto:'Como no aparelho',on:'Ligadas',off:'Desligadas'},m.mov||'auto',{hint:matchMedia('(prefers-reduced-motion:reduce)').matches?'Este aparelho está com as animações desligadas.':''})+seg('sW','Tela de boas-vindas',{on:'Ligada',off:'Desligada'},Welcome.on()?'on':'off',{hint:'Aparece ao abrir o app. Vale só para este aparelho.'})+`<div class="fs"><h3>Organização</h3><div class="row wrap">${btn('Categorias','keepSettings();formCats()',{i:'edit'})}${btn('Contas puladas','keepSettings();formSkipped()',{i:'undo'})}</div></div><div class="fs"><h3>Aplicativo e nuvem</h3><div class="row wrap">${btn('Perfis','keepSettings();Cloud.manage()',{i:'users'})}${btn('Nuvem','keepSettings();Cloud.panel()',{i:'cloud'})}${isInstalled()?'':btn('Instalar o app','installApp()',{i:'down'})}</div></div><div class="fs"><h3>Versão do app</h3><p class="small mute" id="verTxt" style="margin-bottom:10px">Conferindo…</p><p class="small mute" style="margin:-4px 0 10px">Versão ${VERSOES[0].v} · ${VERSOES[0].d}</p><div class="row wrap">${btn('Verificar atualização','checkUpdate()',{i:'down'})}<button type="button" class="btn" onclick="openVersoes()">Histórico de versões · v${VERSOES[0].v}${verVista()!==VERSOES[0].v?' <em style="font-style:normal;background:#e5484d;color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;margin-left:4px">NOVO</em>':''}</button></div></div><div class="fs"><h3>Backup</h3><p class="small mute" style="margin-bottom:10px">${Cloud.on?'Os dados ficam neste aparelho e na sua conta':'Os dados ficam só neste navegador'} (${kb.toLocaleString('pt-BR')} KB usados). ${m.lastBackup?'Último backup: '+dbr(m.lastBackup)+'.':'Nenhum backup feito.'}</p><div class="row wrap">${btn('Exportar backup','backup()',{i:'down'})}${btn('Importar backup',"$('#restoreFile').click()",{i:'up'})}${btn('Cópias automáticas','keepSettings();formAuto()',{i:'clock'})}<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></div></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Cancelar</button><button type="button" class="btn pri" data-primary onclick="keepSettings();closeSheet();render();toast('Ajustes salvos.')">Salvar ajustes</button>`});
+ openSheet({title:'Ajustes',body:inp('sB','Seu nome',m.name)+seg('sT','Aparência',{auto:'Automática',light:'Clara',dark:'Escura'},m.theme||'auto')+seg('sM','Animações',{auto:'Como no aparelho',on:'Ligadas',off:'Desligadas'},m.mov||'auto',{hint:matchMedia('(prefers-reduced-motion:reduce)').matches?'Este aparelho está com as animações desligadas.':''})+seg('sW','Tela de boas-vindas',{on:'Ligada',off:'Desligada'},Welcome.on()?'on':'off',{hint:'Aparece ao abrir o app. Vale só para este aparelho.'})+`<div class="fs"><h3>Organização</h3><div class="row wrap">${btn('Categorias','keepSettings();formCats()',{i:'edit'})}${btn('Contas puladas','keepSettings();formSkipped()',{i:'undo'})}</div></div><div class="fs"><h3>Aplicativo e nuvem</h3><div class="row wrap">${btn('Perfis','keepSettings();Cloud.manage()',{i:'users'})}${btn('Nuvem','keepSettings();Cloud.panel()',{i:'cloud'})}${isInstalled()?'':btn('Instalar o app','installApp()',{i:'down'})}</div></div><div class="fs"><h3>Versão do app</h3><p class="small mute" id="verTxt" style="margin-bottom:10px">Conferindo…</p><p class="small mute" style="margin:-4px 0 10px">Versão ${VERSOES[0].v} · ${VERSOES[0].d}</p><div class="row wrap">${btn('Verificar atualização','checkUpdate()',{i:'down'})}<button type="button" class="btn" onclick="openVersoes()">Histórico de versões · v${VERSOES[0].v}${verVista()!==VERSOES[0].v?' <em style="font-style:normal;background:#e5484d;color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;margin-left:4px">NOVO</em>':''}</button></div></div>${pushHTML()}<div class="fs"><h3>Backup</h3><p class="small mute" style="margin-bottom:10px">${Cloud.on?'Os dados ficam neste aparelho e na sua conta':'Os dados ficam só neste navegador'} (${kb.toLocaleString('pt-BR')} KB usados). ${m.lastBackup?'Último backup: '+dbr(m.lastBackup)+'.':'Nenhum backup feito.'}</p><div class="row wrap">${btn('Exportar backup','backup()',{i:'down'})}${btn('Importar backup',"$('#restoreFile').click()",{i:'up'})}${btn('Cópias automáticas','keepSettings();formAuto()',{i:'clock'})}<input id="restoreFile" type="file" accept=".json,application/json" hidden onchange="restoreBackup(this)"></div></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Cancelar</button><button type="button" class="btn pri" data-primary onclick="keepSettings();closeSheet();render();toast('Ajustes salvos.')">Salvar ajustes</button>`});
  appVersion().then(v=>{const e=$('#verTxt');if(!e)return;if(!v){e.textContent='Este navegador ainda não guardou o app, então não há versão para mostrar.';return}e.style.color=upd?'var(--amber,var(--green))':'var(--green)';e.textContent=upd?'Há uma versão nova pronta. Versão atual '+v.code+'.':'Atualizado. Versão '+v.code+'.'});
 }
 // Versão neste aparelho: um código tirado do próprio arquivo guardado (igual em todos os aparelhos com o mesmo app)
 // e a data de publicação. Não depende de ninguém lembrar de trocar um número.
 /* HISTÓRICO DE VERSÕES: para lançar uma nova, copie um bloco, cole NO TOPO e edite. O primeiro da lista é a versão atual. */
 const VERSOES=[
+ {v:'1.5',d:'11/12/2026',m:['Avisos de vencimento no celular e no computador, mesmo com o app fechado (ativar em Ajustes; exige a configuração do passo 6 do PUBLICAR.md)']},
  {v:'1.4',d:'11/12/2026',m:['Painel: lista "O que muda o saldo" explica a previsão dos próximos 30 dias','Contas puladas: tela para ver e restaurar, em Ajustes e no aviso do Painel','A lista "O que muda o saldo" pode ser recolhida, e o app lembra a sua escolha']},
  {v:'1.3',d:'11/12/2026',m:['Cópias automáticas diárias dos dados, com restauração em Ajustes','Importar CSV: lê a parcela, traduz a categoria do banco e sugere a categoria mais usada','Avisos de contas que vencem hoje e amanhã, e número no ícone do app instalado','Relatório do mês em Planos: entradas, saídas, categorias, maiores gastos e últimos 6 meses']},
  {v:'1.2',d:'10/12/2026',m:['Removidos os atalhos do teclado (Ctrl K, N, 1 a 6) e a seção Atalhos do teclado em Ajustes']},
@@ -1788,6 +1838,7 @@ const moneyOf=t=>{const m=/(-?)R\$\s?([\d.]+,\d\d)/.exec(t.replace(/\u00a0/g,' '
 const COUNT='.tile b.n,.kpi b.n,.hero p b.n,.cartop b.n,.panel>header b.n,.panel b.n[style]';
 const seen=()=>[...document.querySelectorAll('#app [data-k]')].slice(0,160).map(el=>({el,k:el.dataset.k,r:el.getBoundingClientRect()})).filter(x=>x.r.height&&x.r.bottom>-100&&x.r.top<innerHeight+200);
 function render(){
+ pushLater();
  if(calm()||!drawn){draw();drawn=tab;flow=null;goalsOk=doneGoals();return}
  const pill=document.querySelector('#nav .pill'),p0=pill&&pill.getBoundingClientRect(),f=document.querySelector('#app .filters [aria-pressed=true]'),f0=f&&f.getBoundingClientRect(),ft=f&&f.textContent;
  const same=drawn===tab,old=same&&!flow?seen():[],nums=same?[...document.querySelectorAll('#app '+COUNT.replaceAll(',',',#app '))].map(e=>moneyOf(e.textContent)):[],bars=same?[...document.querySelectorAll('#app .pbar')].map(e=>e.style.getPropertyValue('--v')):[];

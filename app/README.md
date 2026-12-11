@@ -91,3 +91,4 @@ O app abre com a cópia guardada no aparelho e, em segundo plano, confere se os 
 - **Importar CSV**: a coluna "Parcela" (9/10) vai para a descrição, a categoria do banco é traduzida para as suas categorias e a categoria mais usada para a mesma descrição é sugerida.
 - **Avisos de vencimento**: o Painel mostra o que vence hoje e amanhã. No app instalado, o ícone ganha um número com as contas vencidas ou que vencem hoje (onde o aparelho aceita). Não há notificação com o app fechado: isso exige um servidor de envio.
 - **Relatório do mês** (Planos › Relatório do mês): entradas, saídas, quanto sobrou, gasto por categoria com comparação com o mês anterior, maiores gastos e os últimos 6 meses.
+- **Avisos de vencimento** (Ajustes › Avisos de vencimento): notificação no celular ou no computador, mesmo com o app fechado, enviada por um agendamento do GitHub. Precisa de uma configuração única, descrita no passo 6 do `PUBLICAR.md`.

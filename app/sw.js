@@ -32,3 +32,14 @@ self.addEventListener('fetch', e => {
     return net;
   }));
 });
+
+// Avisos de vencimento enviados pelo servidor (Web Push). O texto já chega pronto.
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data.json(); } catch (_) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Meu Dinheiro', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || 'md-venc', data: { url: d.url || './' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => { const c = cs.find(w => 'focus' in w); return c ? c.focus() : self.clients.openWindow((e.notification.data || {}).url || './'); }));
+});
