@@ -1577,7 +1577,7 @@ async function delCard(id){
 function formDebt(id=''){
  if(!needAcc())return;const d=byId(S.debts,id),v=d||{kind:'parcel',first:today()},cur=d?(d.free?'free':d.kind):'parcel';
  const kinds={parcel:'Parcelas fixas',open:'Saldo com juros',free:'Pessoa, sem parcela'};
- openSheet({title:d?'Editar dívida':'Nova dívida',body:inp('dN','Nome',v.name,{req:1,ph:'Ex.: Financiamento do carro'})+inp('dC','Para quem você deve',v.creditor,{ph:'Ex.: Banco ou pessoa',a:'list="dPpl"'})+`<datalist id="dPpl">${S.people.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>`+(d?`<input type="hidden" id="dK" value="${cur}"><p class="small mute" style="margin-bottom:14px">Tipo: ${kinds[cur].toLowerCase()}</p>`:seg('dK','Tipo',kinds,cur,{hint:'Parcelas fixas: empréstimo, financiamento, crediário. Saldo com juros: cheque especial, rotativo. Pessoa, sem parcela: dinheiro que você deve a alguém e vai pagando quando puder, sem vencimento todo mês.'}))+`<div id="dPB">${d?'':`<div class="g2">${whole('dQ','Parcelas que faltam','',{req:1})}</div>`}</div><div id="dOB">${money('dB',d?'Quanto deve hoje':'Quanto deve hoje',d?debtBal(d):'',{req:!d,zero:d?1:0,hint:d?'Valor que falta pagar. Se mudar, o app recomeça a conta a partir daqui (os pagamentos já lançados não entram de novo).':''})}</div><div id="dPV">${money('dP','Valor da parcela',v.parcel||'',{req:1})}</div><div id="dFR" class="g2">${inp('dF',d?'Data de vencimento usada':'Próximo vencimento',v.first,{t:'date',a:d?'disabled':''})}${rateF('dR',v.rate)}</div><div id="dFB">${inp('dD',d?'Desde':'Quando pegou',v.first,{t:'date',a:d?'disabled':''})}${area('dT','Observação',v.note,{ph:'Ex.: emprestou para o aluguel'})}</div><p class="small mute" style="margin:-6px 0 16px" id="dH"></p>`+sel('dA','Conta que paga',accOpts(v.accountId||defAcc())),foot:actions('saveDebt',d?'Salvar':'Anotar dívida')});
+ openSheet({title:d?'Editar dívida':'Nova dívida',body:inp('dN','Nome',v.name,{req:1,ph:'Ex.: Financiamento do carro'})+inp('dC','Para quem você deve',v.creditor,{ph:'Ex.: Banco ou pessoa',a:'list="dPpl"'})+`<datalist id="dPpl">${S.people.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>`+(d?`<input type="hidden" id="dK" value="${cur}"><p class="small mute" style="margin-bottom:14px">Tipo: ${kinds[cur].toLowerCase()}</p>`:seg('dK','Tipo',kinds,cur,{hint:'Parcelas fixas: empréstimo, financiamento, crediário. Saldo com juros: cheque especial, rotativo. Pessoa, sem parcela: dinheiro que você deve a alguém e vai pagando quando puder, sem vencimento todo mês.'}))+`<div id="dPB">${d?'':`<div class="g2">${whole('dQ','Parcelas que faltam','',{req:1})}</div>`}</div><div id="dOB">${money('dB',d?'Quanto deve hoje':'Quanto deve hoje',d?debtBal(d):'',{req:!d,zero:d?1:0,hint:d?'Valor que falta pagar. Se mudar, o app recomeça a conta a partir daqui (os pagamentos já lançados não entram de novo).':''})}</div><div id="dPV">${money('dP','Valor da parcela',v.parcel||'',{req:1})}</div><div id="dFR" class="g2">${inp('dF',d?'Data de vencimento usada':'Próximo vencimento',v.first,{t:'date',a:d?'disabled':''})}${rateF('dR',v.rate)}</div><div id="dFB">${inp('dD',d?'Desde':'Quando pegou',v.first,{t:'date'})}${area('dT','Observação',v.note,{ph:'Ex.: emprestou para o aluguel'})}</div><p class="small mute" style="margin:-6px 0 16px" id="dH"></p>`+sel('dA','Conta que paga',accOpts(v.accountId||defAcc())),foot:actions('saveDebt',d?'Salvar':'Anotar dívida')});
  const setL=(f,t)=>{const l=$('label[for='+f+']');if(l&&l.firstChild)l.firstChild.textContent=t};
  const ui=()=>{const k=$('#dK').value,p=k==='parcel',f=k==='free';$('#dPB').hidden=!p;$('#dOB').hidden=!!(p&&!d);$('#dPV').hidden=f;$('#dFR').hidden=f;$('#dFB').hidden=!f;setL('dP',p?'Valor da parcela ':'Quanto paga por mês ');setL('dC',f?'Pessoa a quem você deve ':'Para quem você deve ');setL('dB',f?'Quanto você deve ':'Quanto deve hoje ');$('#dH').textContent=f?'Sem vencimento: você só lança os pagamentos que fizer e o saldo vai baixando. Se já pagou uma parte, informe só o que falta.':p?'A taxa é opcional e serve para o plano de quitação. Está no contrato.':'Com a taxa, o app calcula os juros a cada mês.'};
  $('#dK').addEventListener('change',ui);ui();
@@ -1587,13 +1587,14 @@ function formDebt(id=''){
   if(free&&!x.creditor)return fail('#dC','Informe a pessoa.');
   if(!d&&kind==='parcel'&&!(int('#dQ',0,720)>0))return fail('#dQ','Informe quantas parcelas faltam.');if(!d&&kind==='open'&&!(num('#dB')>0))return fail('#dB','Informe quanto deve.');
   if(!free&&!(parcel>0))return fail('#dP','Informe o valor.');
-  if(!d&&!okDate(free?'#dD':'#dF'))return fail(free?'#dD':'#dF','Informe a data.');if(!d&&free&&first>today())return fail('#dD','Informe uma data até hoje.');
+  if((!d||free)&&!okDate(free?'#dD':'#dF'))return fail(free?'#dD':'#dF','Informe a data.');if(free&&first>today())return fail('#dD','Informe uma data até hoje.');
   if(free)x.note=val('#dT');
   if(d){
    const was=debtBal(d),nv=val('#dB')===''?was:num('#dB');
    if(d.kind==='parcel'&&d.parcel!==parcel){x.n=d.n*d.parcel/parcel} // mantém o total devido
    if(d.kind==='open'&&!d.free&&d.rate!==x.rate)rebase(d,debtBal(d));
    Object.assign(d,x);
+   if(free&&first!==d.first){d.first=first;d.date=first} // dívida com pessoa: a data é só informativa, o saldo não depende dela
    if(Number.isFinite(nv)&&nv>=0&&Math.abs(nv-was)>.004){rebase(d,nv);delete d.closed}
   }else S.debts.push({id:'d'+uid(),kind,...x,first,...(kind==='parcel'?{n:int('#dQ',1,720)}:{bal:num('#dB'),date:free?first:today()}),...(free?{free:1}:{})});
   doneSave(d?'Dívida atualizada.':'Dívida anotada.');
@@ -1761,6 +1762,7 @@ function formSettings(){
 // e a data de publicação. Não depende de ninguém lembrar de trocar um número.
 /* HISTÓRICO DE VERSÕES: para lançar uma nova, copie um bloco, cole NO TOPO e edite. O primeiro da lista é a versão atual. */
 const VERSOES=[
+ {v:'1.10',d:'13/12/2026',m:['Dívida com pessoa: a data "Desde" agora pode ser editada']},
  {v:'1.9',d:'13/12/2026',m:['Dívidas: em Editar dívida agora dá para mudar o valor que ainda falta pagar (antes só em Mais opções › Corrigir saldo)']},
  {v:'1.8',d:'12/12/2026',m:['Corrigida a sincronização na tela do Painel: com a lista "O que muda o saldo" aberta, a nuvem esperava e só atualizava ao trocar de aba']},
  {v:'1.7',d:'11/12/2026',m:['Compra no cartão com o nome de uma pessoa vira, sozinha, uma entrada a receber dela, por cartão e fatura (ligar, desligar e escolher a fatura inicial em Ajustes › Cobrar pessoas do cartão; desmarcar "Cobrar" em Pessoas)']},
