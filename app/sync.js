@@ -169,7 +169,8 @@ const Cloud = (() => {
     put(key, x); m.set(key, JSON.stringify(x));
     return true;
   }
-  const open = () => !!document.querySelector('dialog[open]:not(#gate),details[open]');
+  // A lista "O que muda o saldo" (details.fc) fica aberta na tela do Painel e não é um menu nem um formulário: não deve segurar a sincronização.
+  const open = () => !!document.querySelector('dialog[open]:not(#gate),details[open]:not(.fc)');
   function repaint() {
     const el = document.activeElement;
     if (open() || (el && el.closest('#app') && el.matches('input,textarea,select'))) { needRender = true; return; }
