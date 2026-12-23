@@ -28,7 +28,7 @@ jobs:
         run: |
           sed -i "s/const VERSION = '[^']*'/const VERSION = 'md-${GITHUB_SHA::10}'/" app/sw.js
           grep -q "md-${GITHUB_SHA::10}" app/sw.js
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app
