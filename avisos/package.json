@@ -5,6 +5,6 @@
   "description": "Envia os avisos de vencimento do Meu Dinheiro (roda no GitHub Actions).",
   "dependencies": {
     "firebase-admin": "^12.7.0",
-    "web-push": "^3.6.7"
+    "web-push": "^4.0.0"
   }
 }
