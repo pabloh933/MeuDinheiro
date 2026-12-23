@@ -55,6 +55,22 @@ const Local = {
   async load() { this.db = await this.open(); this.ok = true; }
 };
 
+/* Registro de segurança deste aparelho (só aqui, nada vai para a nuvem) e freio de tentativas de login.
+   O freio vale para este aparelho; o limite que protege a conta de verdade é o do Firebase Auth. */
+const Seg = (() => {
+  const K = 'md_seg', F = 'md_lf', MAX = 30;
+  const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const add = t => { const l = rd(K, []); if (l[0] && l[0].t === String(t).slice(0, 90) && Date.now() - l[0].at < 36e5) return; l.unshift({ t: String(t).slice(0, 90), at: Date.now() }); wr(K, l.slice(0, MAX)); };
+  const list = () => rd(K, []).filter(x => x && typeof x.t === 'string');
+  // A partir da 5ª senha errada seguida, espera 30 s, depois 60 s, 2 min... até 15 min.
+  const wait = () => { const f = rd(F, { n: 0, until: 0 }); return Math.max(0, Math.ceil(((f.until || 0) - Date.now()) / 1000)); };
+  const fail = () => { const f = rd(F, { n: 0, until: 0 }); f.n = (f.n || 0) + 1; if (f.n >= 5) f.until = Date.now() + Math.min(900, 30 * 2 ** (f.n - 5)) * 1000; wr(F, f); add('Senha errada no login (' + f.n + ' seguidas)'); return f.n; };
+  const ok = () => { try { localStorage.removeItem(F); } catch (e) {} };
+  return { add, list, wait, fail, ok };
+})();
+window.Seg = Seg;
+
 const Cloud = (() => {
   const cfg = window.MD_CLOUD || {}, LISTS = ['accounts', 'cards', 'cats', 'txs', 'rules', 'debts', 'goals', 'budgets', 'people'], PREFS = ['name'];
   const enabled = !!(cfg.apiKey && cfg.projectId);
@@ -155,7 +171,7 @@ const Cloud = (() => {
     if (r && r.u === u) return false;
     const del = !!(f.del && f.del.booleanValue), js = del ? null : f.j && f.j.stringValue;
     let obj = null; if (!del) try { obj = JSON.parse(js); } catch (e) { return false; }
-    if (!valid(key, obj)) return false;
+    if (!valid(key, obj)) { Seg.add('Registro da nuvem recusado (formato inválido)'); return false; }
     if (key.startsWith('profiles~')) return profile(key, obj, js, u, m);
     const has = m.has(key), mine = m.get(key);
     sh.recs[key] = { u, b: js };
@@ -292,10 +308,12 @@ const Cloud = (() => {
     paintWho();
     const d = $('#clSt'); if (d) d.textContent = t;
   }
+  // Últimos eventos de segurança deste aparelho: logins, senhas erradas, backups e registros recusados.
+  const segHTML = () => { const l = Seg.list().slice(0, 12); return `<details class="fc" style="margin-top:14px"><summary>Atividade de segurança neste aparelho${l.length ? ' (' + l.length + ')' : ''}</summary>${l.length ? '<ul class="small mute" style="margin:8px 0 0;padding-left:18px">' + l.map(x => `<li>${esc(new Date(x.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))} · ${esc(x.t)}</li>`).join('') + '</ul>' : '<p class="small mute" style="margin-top:8px">Nada registrado.</p>'}</details>`; };
   function panel() {
     if (!enabled) return openSheet({ title: 'Nuvem', body: '<p>Os dados estão só neste aparelho. Para usar no celular e no computador, quem cuida do app precisa ligar a nuvem no arquivo <b>config.js</b>.</p>', foot: `<button type="button" class="btn" onclick="closeSheet()">Fechar</button>` });
     if (!auth || state === 'login') return loginSheet();
-    openSheet({ title: 'Nuvem', sub: esc(auth.email), body: `<p><b id="clSt" role="status"></b></p><p class="small mute" style="margin-top:8px">O app funciona sem internet. O que mudar é enviado quando a conexão voltar e aparece nos seus outros aparelhos.</p>`, foot: `<button type="button" class="btn" onclick="Cloud.logout()">Sair da conta</button><button type="button" class="btn pri" data-primary onclick="closeSheet();Cloud.sync()">Sincronizar agora</button>` });
+    openSheet({ title: 'Nuvem', sub: esc(auth.email), body: `<p><b id="clSt" role="status"></b></p><p class="small mute" style="margin-top:8px">O app funciona sem internet. O que mudar é enviado quando a conexão voltar e aparece nos seus outros aparelhos.</p>${segHTML()}`, foot: `<button type="button" class="btn" onclick="Cloud.logout()">Sair da conta</button><button type="button" class="btn pri" data-primary onclick="closeSheet();Cloud.sync()">Sincronizar agora</button>` });
     $('#sheet').dataset.live = 1; paint();
   }
   function loginSheet() {
@@ -384,9 +402,11 @@ const Cloud = (() => {
   async function login() {
     const email = val('#clE'), password = $('#clP').value, b = $('#clGo'), msg = t => { if ($('#clMsg')) $('#clMsg').textContent = t; };
     if (!email || !password) return msg('Preencha e-mail e senha.');
+    const w = Seg.wait(); if (w) return msg('Muitas tentativas erradas. Espere ' + (w > 60 ? Math.ceil(w / 60) + ' min' : w + ' s') + ' e tente de novo.');
     b.disabled = true; msg('Entrando…');
     try {
       const j = await call(IDT + 'signInWithPassword?key=' + cfg.apiKey, { email, password, returnSecureToken: true });
+      Seg.ok(); Seg.add('Login aceito');
       const a = { uid: j.localId, email: j.email, rt: j.refreshToken };
       const D = People.list.map(p => [p, p.id === People.cur ? S : People.data(p.id) || {}]), other = D.map(([, d]) => (d.meta || {}).syncUid).find(u => u && u !== a.uid);
       if (other) { b.disabled = false; return msg('Este aparelho está com os dados de ' + (S.meta.syncMail || 'outra conta') + '. Entre com ela, ou use "Sair da conta" antes. Os dados continuam na nuvem.'); }
@@ -409,7 +429,7 @@ const Cloud = (() => {
       try { navigator.storage.persist().catch(() => {}); } catch (e) {}
       closeSheet(); toast('Conta conectada. Sincronizando…'); set('off'); await sync();
       if (state === 'ok') { toast('Tudo sincronizado.'); ask1(); }
-    } catch (e) { b.disabled = false; msg(why(e)); }
+    } catch (e) { b.disabled = false; if (/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(e.code + ' ' + e.message)) Seg.fail(); msg(why(e)); }
   }
   async function reset() {
     const email = val('#clE'), m = $('#clMsg'); if (!email) { m.textContent = 'Digite seu e-mail primeiro.'; return; }

@@ -1,7 +1,8 @@
 // Rode com: node avisos/montar.teste.mjs
 import assert from 'node:assert/strict';
-import { agoraEm, maisDia, texto, planejar, testes } from './montar.mjs';
-const sub = { endpoint: 'https://x/y', keys: { p256dh: 'a', auth: 'b' } };
+import { agoraEm, maisDia, texto, planejar, testes, subOk, lerDocs } from './montar.mjs';
+const K = { p256dh: 'B' + 'a'.repeat(86), auth: 'a'.repeat(22) };
+const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: K };
 const it = [{ d: '2026-12-10', n: 'Internet', v: 90 }, { d: '2026-12-11', n: 'Luz', v: 350 }, { d: '2026-12-11', n: 'Água', v: 65.54 }, { d: '2026-12-12', n: 'Condomínio', v: 70 }, { d: '2027-01-10', n: 'Casa', v: 650 }];
 // 11/12 às 08:10 em São Paulo = 11:10 UTC
 const quando = new Date('2026-12-11T11:10:00Z');
@@ -40,4 +41,23 @@ assert.equal(testes([dq('u1.a', agoraMs - 6e4)], quando, { u1: agoraMs - 6e4 }).
 assert.equal(testes([dq('u1.a', agoraMs - 6e4)], quando, { u1: agoraMs - 2e5 }).length, 1);
 assert.equal(testes([dq('u1.a', agoraMs - 7 * 36e5)], quando).length, 0);
 assert.equal(testes([doc('u1.a', {})], quando).length, 0);
+// segurança: o cadastro vem do usuário e não é confiável
+assert.equal(subOk(sub), true);
+assert.equal(subOk({ endpoint: 'https://web.push.apple.com/Qx', keys: K }), true);
+assert.equal(subOk({ endpoint: 'https://updates.push.services.mozilla.com/wpush/v2/x', keys: K }), true);
+assert.equal(subOk({ endpoint: 'https://sg2p.notify.windows.com/w/?token=x', keys: K }), true);
+for (const ruim of ['http://fcm.googleapis.com/x', 'https://evil.example.com/x', 'https://fcm.googleapis.com.evil.com/x', 'https://169.254.169.254/latest', 'https://localhost/x', 'file:///etc/passwd', 'https://evil.com/?https://fcm.googleapis.com/'])
+  assert.equal(subOk({ endpoint: ruim, keys: K }), false, ruim);
+assert.equal(subOk({ endpoint: sub.endpoint, keys: { p256dh: 'a', auth: 'b' } }), false);
+assert.equal(subOk({ endpoint: sub.endpoint }), false);
+assert.equal(subOk(null), false);
+assert.equal(planejar([doc('u1.a', { sub: { endpoint: 'https://evil.example.com/x', keys: K } })], quando).length, 0);
+assert.equal(testes([doc('u1.a', { q: agoraMs - 6e4, sub: { endpoint: 'http://10.0.0.1/x', keys: K } })], quando).length, 0);
+// no máximo 10 aparelhos por conta
+assert.equal(lerDocs(Array.from({ length: 15 }, (_, i) => doc('u9.d' + i, {}))).length, 10);
+// lista de contas limpa: datas ruins somem, nomes e quantidade são limitados
+const sujo = lerDocs([doc('u1.a', { items: [{ d: 'amanhã', n: 'x', v: 1 }, { d: '2026-12-11', n: 'N'.repeat(500), v: 'abc' }, ...Array.from({ length: 1000 }, () => ({ d: '2026-12-11', n: 'a', v: 1 }))] })])[0].items;
+assert.equal(sujo.length, 299);
+assert.equal(sujo[0].n.length, 60);
+assert.equal(sujo[0].v, 0);
 console.log('ok');

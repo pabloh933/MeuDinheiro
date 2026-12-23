@@ -1,0 +1,17 @@
+# Segredos: nunca devem ir para o repositório.
+*.pem
+*.key
+.env
+.env.*
+*service-account*.json
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+firebase-adminsdk*.json
+# Backups e dados pessoais exportados do app.
+backup*.json
+meu-dinheiro*.json
+meudinheiro*.json
+*.csv
+# Dependências e sistema.
+node_modules/
+.DS_Store

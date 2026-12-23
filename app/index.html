@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1C2636">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Meu Dinheiro">
@@ -1762,6 +1764,7 @@ function formSettings(){
 // e a data de publicação. Não depende de ninguém lembrar de trocar um número.
 /* HISTÓRICO DE VERSÕES: para lançar uma nova, copie um bloco, cole NO TOPO e edite. O primeiro da lista é a versão atual. */
 const VERSOES=[
+ {v:'1.11',d:'23/12/2026',m:['Segurança: o app agora bloqueia scripts e conexões para sites que não sejam os do próprio app e do Firebase','Login: depois de 5 senhas erradas seguidas, o app espera um pouco antes de aceitar outra tentativa','Nuvem: novo registro de atividade de segurança neste aparelho (logins, senhas erradas, backups e registros recusados)','Avisos: o servidor passou a validar os cadastros de aparelho antes de enviar qualquer notificação']},
  {v:'1.10',d:'13/12/2026',m:['Dívida com pessoa: a data "Desde" agora pode ser editada']},
  {v:'1.9',d:'13/12/2026',m:['Dívidas: em Editar dívida agora dá para mudar o valor que ainda falta pagar (antes só em Mais opções › Corrigir saldo)']},
  {v:'1.8',d:'12/12/2026',m:['Corrigida a sincronização na tela do Painel: com a lista "O que muda o saldo" aberta, a nuvem esperava e só atualizava ao trocar de aba']},
@@ -1840,7 +1843,7 @@ function formAuto(){
 }
 async function restoreAuto(t){
  const x=Auto.list().find(c=>c.t===t);if(!x)return;let d;
- try{d=JSON.parse(x.s);if(!Array.isArray(d.txs)||!dataOk(d))throw Error()}catch(e){toast('Esta cópia não pôde ser lida.',true);return}
+ try{d=JSON.parse(x.s);if(!Array.isArray(d.txs)||!dataOk(d))throw Error()}catch(e){window.Seg&&Seg.add('Cópia automática recusada (formato inválido)');toast('Esta cópia não pôde ser lida.',true);return}
  if(!await ask({title:'Voltar para '+dbr(x.d)+'?',text:'Os dados atuais serão trocados por esta cópia ('+plural(x.n,'lançamento','lançamentos')+').'+(Cloud.on?'\nA troca vale também para a nuvem e os outros aparelhos.':''),ok:'Restaurar',danger:1}))return;
  const un=snapshot();if(useData(d))toast('Cópia de '+dbr(x.d)+' restaurada.',0,un);
 }
@@ -1857,7 +1860,7 @@ async function backup(){
 }
 async function restoreBackup(input){
  const file=input.files[0];if(!file)return;let d;
- try{d=JSON.parse(await file.text());if(d.app!=='meu-dinheiro'||!Array.isArray(d.txs)||!dataOk(d))throw Error()}catch(e){toast('Arquivo inválido ou de outro aplicativo.',true);return}finally{input.value=''}
+ try{d=JSON.parse(await file.text());if(d.app!=='meu-dinheiro'||!Array.isArray(d.txs)||!dataOk(d))throw Error()}catch(e){window.Seg&&Seg.add('Backup importado recusado (formato inválido)');toast('Arquivo inválido ou de outro aplicativo.',true);return}finally{input.value=''}
  if(!await ask({title:'Substituir os dados atuais?',text:'Os dados do perfil em uso agora serão trocados pelo conteúdo do backup. Os outros perfis não mudam.'+(Cloud.on?'\nA troca vale também para a nuvem e os outros aparelhos.':''),ok:'Substituir',danger:1}))return;
  Auto.run();if(useData(d))toast('Backup restaurado.');
 }

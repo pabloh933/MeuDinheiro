@@ -2,6 +2,30 @@
 const brl = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const soma = l => l.reduce((n, x) => n + Number(x.v || 0), 0);
 
+// O cadastro vem de um documento que o próprio usuário grava, então nada dele é confiável.
+// Só aceita endereços dos serviços de push dos navegadores (evita que o servidor chame um endereço qualquer),
+// chaves no formato certo, no máximo 10 aparelhos por conta e uma lista de contas limpa.
+const HOSTS_PUSH = /^https:\/\/(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
+const B64U = /^[A-Za-z0-9_-]+={0,2}$/;
+export function subOk(sub) {
+  return !!sub && typeof sub.endpoint === 'string' && sub.endpoint.length < 1000 && HOSTS_PUSH.test(sub.endpoint)
+    && !!sub.keys && typeof sub.keys.p256dh === 'string' && typeof sub.keys.auth === 'string'
+    && sub.keys.p256dh.length >= 60 && sub.keys.p256dh.length <= 100 && B64U.test(sub.keys.p256dh)
+    && sub.keys.auth.length >= 16 && sub.keys.auth.length <= 40 && B64U.test(sub.keys.auth);
+}
+const limpaItens = l => (Array.isArray(l) ? l : []).slice(0, 300).filter(i => i && typeof i.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.d)).map(i => ({ d: i.d, n: String(i.n ?? '').slice(0, 60), v: Number.isFinite(Number(i.v)) ? Number(i.v) : 0 }));
+export function lerDocs(docs) {
+  const porConta = {};
+  return docs.map(d => {
+    try {
+      const uid = String(d.id).split('.')[0], x = JSON.parse(d.j);
+      if (!x || typeof x !== 'object' || !subOk(x.sub)) return null;
+      if ((porConta[uid] = (porConta[uid] || 0) + 1) > 10) return null;
+      return { id: d.id, uid, sub: { endpoint: x.sub.endpoint, keys: { p256dh: x.sub.keys.p256dh, auth: x.sub.keys.auth } }, hour: x.hour, tz: typeof x.tz === 'string' ? x.tz.slice(0, 60) : undefined, u: Number(x.u) || 0, q: Number(x.q) || 0, items: limpaItens(x.items) };
+    } catch { return null; }
+  }).filter(Boolean);
+}
+
 // Data (AAAA-MM-DD) e hora no fuso do aparelho.
 export function agoraEm(data, tz) {
   let p;
@@ -25,14 +49,14 @@ export function texto(items, hoje) {
 // Cada aparelho recebe no horário que escolheu (e até 2 horas depois, se o agendador atrasar), no máximo uma vez por dia.
 // A lista de contas vem do aparelho que a atualizou por último.
 export function planejar(docs, agora, enviados = {}, forcar = false) {
-  const lidos = docs.map(d => { try { return { id: d.id, uid: d.id.split('.')[0], ...JSON.parse(d.j) }; } catch { return null; } }).filter(x => x && x.sub && x.sub.endpoint && x.sub.keys);
+  const lidos = lerDocs(docs);
   const novo = {};
   lidos.forEach(x => { if (!novo[x.uid] || (x.u || 0) > (novo[x.uid].u || 0)) novo[x.uid] = x; });
   const out = [];
   for (const x of lidos) {
     const { dia, hora } = agoraEm(agora, x.tz), h = Number.isInteger(x.hour) ? x.hour : 8;
     if (!forcar && (hora < h || hora > h + 2 || enviados[x.id] === dia)) continue;
-    const t = texto(Array.isArray(novo[x.uid].items) ? novo[x.uid].items.filter(i => i && typeof i.d === 'string') : [], dia);
+    const t = texto(novo[x.uid].items, dia);
     if (t) out.push({ id: x.id, dia, sub: x.sub, payload: t });
   }
   return out;
@@ -41,7 +65,7 @@ export function planejar(docs, agora, enviados = {}, forcar = false) {
 // Pedido de teste: qualquer aparelho do mesmo usuário grava q (hora do pedido) no seu cadastro.
 // vistos: {uid: último q já atendido}. Devolve um envio para cada aparelho do usuário.
 export function testes(docs, agora, vistos = {}) {
-  const lidos = docs.map(d => { try { return { id: d.id, uid: d.id.split('.')[0], ...JSON.parse(d.j) }; } catch { return null; } }).filter(x => x && x.sub && x.sub.endpoint && x.sub.keys);
+  const lidos = lerDocs(docs);
   const q = {};
   lidos.forEach(x => { const n = Number(x.q) || 0; if (n && n > (q[x.uid] || 0)) q[x.uid] = n; });
   const out = [];
