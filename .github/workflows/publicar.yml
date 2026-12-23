@@ -17,7 +17,7 @@ jobs:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Conferir o config.js
         run: |
           if ! grep -Eq "apiKey: *['\"]AIza[A-Za-z0-9_-]{35}['\"]" app/config.js || ! grep -Eq "projectId: *['\"][a-z0-9-]{6,30}['\"]" app/config.js; then
