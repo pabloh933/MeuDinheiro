@@ -1009,6 +1009,7 @@ function alertsHTML(late){
  {const soon=pendings(addDays(T,1)).filter(t=>t.type==='out'&&t.date>=T),h=soon.filter(t=>t.date===T),am=soon.filter(t=>t.date>T);
   if(h.length)r.push(['cal','orange','Vence hoje: '+plural(h.length,'conta','contas')+', <b class="n">'+brl(sum(h))+'</b>',"billF='out';navTo('contas')"]);
   if(am.length)r.push(['cal','blue','Vence amanhã: '+plural(am.length,'conta','contas')+', <b class="n">'+brl(sum(am))+'</b>',"billF='out';navTo('contas')"])}
+ dupPays().forEach(x=>r.push(['alert','red','Fatura '+esc(x.c.name)+' de '+esc(fmonth(x.im))+' paga mais de uma vez: <b class="n">'+brl(x.over)+'</b> a mais',"formDup('"+x.k+"')"]));
  if(late.length)r.push(['alert','red',plural(late.length,'conta atrasada','contas atrasadas')+': <b class="n">'+brl(sum(late))+'</b>',"billF='out';navTo('contas')"]);
  if(neg&&S.accounts.length)r.push(['alert','orange',neg.d===T?'O saldo não cobre o que vence hoje':'O saldo deve ficar negativo em '+dsh(neg.d),"navTo('contas')"]);
  S.cards.forEach(c=>{const u=cardUsed(c);if(c.limit>0&&u/c.limit>=.9)r.push(['card','orange',esc(c.name)+': '+Math.round(u/c.limit*100)+'% do limite usado',"navTo('cartoes')"])});
@@ -1098,7 +1099,7 @@ function paySel(){
   const date=$('#sD').value;if(!okDate('#sD')||date>today())return fail('#sD','Informe uma data até hoje.');
   const un=snapshot();let n=0,quit=false;
   for(const x of l){const t=payTarget(x.id);if(!t)continue;const accountId=byId(liveAcc(),t.accountId)?t.accountId:defAcc();
-   if(t.inv)S.txs.push({id:uid(),type:'pay',desc:t.desc,value:t.value,date,done:true,accountId,invPay:t.cid+'~'+t.im});
+   if(t.inv)S.txs.push({id:payId(t.cid,t.im,t.value),type:'pay',desc:t.desc,value:t.value,date,done:true,accountId,invPay:t.cid+'~'+t.im});
    else{const r=byId(S.txs,t.id),{virtual,...b}=t,m={...b,accountId,done:true,doneDate:date};if(r)Object.assign(r,m);else S.txs.push(m);const d=t.debtId&&debt(t.debtId);if(d&&d.id&&debtBal(d)<.005)quit=true}
    n++}
   selB.clear();
@@ -1557,7 +1558,7 @@ function formTx(pre={}){
  $('#tBc').addEventListener('input',()=>{const p=barInfo($('#tBc').value);if(!p||p.bad)return;if(p.amount&&!(num('#tV')>0))$('#tV').value=fmtNum(p.amount)});
  // Sugere a categoria usada da última vez com o mesmo nome.
  $('#tD').addEventListener('change',()=>{const w=word(val('#tD')),t=$('#tT').value,p=[...S.txs].reverse().find(x=>x.type===t&&x.cat&&word(x.desc)===w);if(p&&!$('#tC').value)$('#tC').value=p.cat});
- $('#saveTx').onclick=()=>{
+ $('#saveTx').onclick=async()=>{
   const type=$('#tT').value,value=num('#tV'),date=$('#tDt').value,desc=val('#tD')||(type==='move'?'Transferência':''),[k,id]=$('#tA').value.split(':'),isC=k==='c';
   if(!(value>0))return fail('#tV','Informe um valor maior que zero.');if(!desc)return fail('#tD','Informe a descrição.');if(!okDate('#tDt'))return fail('#tDt','Informe a data.');
   if(type==='move'&&$('#tTo').value===id)return fail('#tTo','Escolha uma conta diferente.');
@@ -1593,6 +1594,7 @@ function formTx(pre={}){
    if(!isC&&d.done){const x={...d,id:occId(r.id,date),ruleId:r.id};S.txs.push(x)}
    return doneSave('Lançamento salvo. Ele vai se repetir.');
   }
+  if(!await twinOk(d))return;
   S.txs.push({...d,id:uid()});doneSave('Lançamento salvo.');
  };
 }
@@ -1605,16 +1607,41 @@ function formTransfer(from='',to=''){
  const hint=()=>{const v=num('#trV'),b=balance($('#trF').value);$('#trH').textContent=v>0&&v>b+.004?'Atenção: o valor é maior que o saldo de '+acc($('#trF').value).name+' ('+brl(b)+'). A conta vai ficar negativa.':''};
  window.trSwap=()=>{const a=$('#trF').value;$('#trF').value=$('#trT').value;$('#trT').value=a;hint()};
  ['trF','trV'].forEach(i=>$('#'+i).addEventListener(i==='trV'?'input':'change',hint));
- $('#saveTr').onclick=()=>{
+ $('#saveTr').onclick=async()=>{
   const value=num('#trV'),f=$('#trF').value,t=$('#trT').value,date=$('#trD').value;
   if(f===t)return fail('#trT','Escolha uma conta diferente.');if(!(value>0))return fail('#trV','Informe um valor maior que zero.');if(!okDate('#trD')||date>today())return fail('#trD','Informe uma data até hoje.');
-  const un=snapshot(),note=val('#trN');S.meta.lastAcc=f;
+  const note=val('#trN');if(!await twinOk({type:'move',desc:'Transferência',value,date,accountId:f,toId:t}))return;
+  const un=snapshot();S.meta.lastAcc=f;
   S.txs.push({id:uid(),type:'move',desc:'Transferência',value,date,done:true,accountId:f,toId:t,...(note?{note}:{})});
   doneSave('Transferência feita: '+acc(f).name+' → '+acc(t).name+'.',un);
  };
 }
 function editTx(id){const t=findItem(id);if(!t)return;formTx({...t,date:t.done&&!t.cardId?eff(t):t.date})}
 // Acha um pagamento já feito que parece ser esta mesma conta (mesmo valor, data próxima, nome parecido).
+/* ----- Evitar lançamento em dobro ----- */
+// O mesmo pagamento de fatura feito em dois aparelhos ganha o mesmo id e, ao sincronizar, vira um só.
+function payId(cid,im,value){const has=haveIds();let n=paysOf(cid+'~'+im).length,id;do id='pay-'+cid+'-'+im+'-'+(n++)+'-'+Math.round(value*100);while(has.has(id));return id}
+const paysOf=k=>real().filter(t=>t.done&&t.type==='pay'&&t.invPay===k);
+// Faturas em que dá para tirar um pagamento e ela continua toda paga.
+function dupPays(){
+ const g={};real().forEach(t=>{if(t.done&&t.type==='pay')(g[t.invPay]=g[t.invPay]||[]).push(t)});
+ return Object.entries(g).filter(([,l])=>l.length>1&&l.some(t=>!t.okd)).map(([k,l])=>{const[cid,im]=k.split('~'),c=card(cid);if(!c.id)return null;const total=invoice(c,im,cardAll(c,invClose(c,im))).total,over=cents(sum(l)-total),x=l.filter(t=>Number(t.value)<=over+.004);return total>0&&x.length?{k,c,im,l,total,over}:null}).filter(Boolean);
+}
+function formDup(k){
+ const x=dupPays().find(d=>d.k===k);if(!x){closeSheet();render();return}
+ openSheet({title:'Fatura paga mais de uma vez',sub:esc(x.c.name)+' · '+esc(fmonth(x.im)),body:`<p>A fatura é de <b class="n">${brl(x.total)}</b>, mas há <b class="n">${brl(sum(x.l))}</b> em pagamentos. O saldo está <b class="n">${brl(x.over)}</b> menor do que deveria.</p><p class="small mute" style="margin:8px 0 12px">Exclua o que não aconteceu. A fatura continua paga pelo outro.</p>${x.l.slice().sort((a,b)=>eff(a).localeCompare(eff(b))).map(t=>`<div class="li"><span>${ico('card')}</span><div class="grow"><b>Pago em ${dbr(eff(t))}</b><div class="small mute">${esc(acc(t.accountId).name||'')} · <span class="n">${brl(t.value)}</span></div></div>${Number(t.value)<=x.over+.004?sbtn('Excluir este',`dupDel('${t.id}')`,'trash'):''}</div>`).join('')}`,foot:`<button type="button" class="btn" onclick="dupOk('${k}')">Está certo assim</button><button type="button" class="btn pri" data-primary onclick="tryClose()">Fechar</button>`});
+}
+function dupDel(id){const un=snapshot();S.txs=S.txs.filter(t=>t.id!==id);doneSave('Repetido excluído. O saldo foi corrigido.',un)}
+function dupOk(k){const un=snapshot();paysOf(k).forEach(t=>t.okd=1);doneSave('Certo. Este aviso não aparece mais.',un)}
+// Já existe um lançamento igual (mesmo tipo, valor, conta e nome, até 3 dias de diferença)?
+function twin(d){
+ const a=addDays(d.date,-3),z=addDays(d.date,3),l=new Map([...items(z,a),...real().filter(t=>eff(t)>=a&&eff(t)<=z)].map(t=>[t.id,t]));
+ return [...l.values()].find(t=>t.type===d.type&&Math.abs(Number(t.value)-Number(d.value))<.005&&(t.cardId||'')===(d.cardId||'')&&(d.cardId?(t.who||'')===(d.who||''):(t.accountId||'')===(d.accountId||''))&&(d.type!=='move'||t.toId===d.toId)&&similar(t.desc,d.desc)>=.9);
+}
+async function twinOk(d){
+ const t=twin(d);if(!t)return true;
+ return ask({title:'Já existe um lançamento igual',text:t.desc+', '+brl(t.value)+', '+(t.done||t.cardId?'em ':'em aberto, para ')+dbr(t.done&&!t.cardId?eff(t):t.date)+'.'+(t.done||t.cardId?'':'\nSe é a mesma conta, cancele e toque em '+(t.type==='in'?'Receber':'Pagar')+' nela.')+'\nLançar mesmo assim vai contar duas vezes.',ok:'Lançar mesmo assim',cancel:'Não lançar'});
+}
 function similar(a,b){a=word(a).replace(/\s+/g,'');b=word(b).replace(/\s+/g,'');if(!a||!b)return 0;if(a.includes(b)||b.includes(a))return 1;const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return 1-p[n]/Math.max(m,n)}
 function dupPaid(t){
  if(t.done||t.isInv||t.cardId||!['in','out'].includes(t.type))return null;
@@ -1628,9 +1655,12 @@ function settle(id){
  const ui=()=>{$('#pAB').hidden=$('#pB').value==='n'};$('#pB').addEventListener('change',ui);ui();
  $('#savePay').onclick=()=>{
   const nb=$('#pB').value==='n',value=num('#pV'),date=$('#pD').value;if(!(value>0))return fail('#pV','Informe um valor maior que zero.');if(!okDate('#pD')||date>today())return fail('#pD','Informe uma data até hoje.');
-  if(inv&&value>v.rest+.004)return fail('#pV','O valor passa do que falta: '+brl(v.rest)+'.');
+  if(inv){const rest=invoice(c,im,cardAll(c,invClose(c,im))).rest;
+   if(rest<.005){closeSheet();render();toast('Esta fatura já está paga. Nada foi lançado de novo.',true);return}
+   if(value>rest+.004)return fail('#pV','O valor passa do que falta: '+brl(rest)+'.')}
+  else{const x=byId(S.txs,id);if(x&&x.done){closeSheet();render();toast('Esta conta já está '+(inn?'recebida':'paga')+'. Nada foi lançado de novo.',true);return}}
   const un=snapshot(),accountId=$('#pA').value;S.meta.lastAcc=accountId;
-  if(inv)S.txs.push({id:uid(),type:'pay',desc:'Fatura '+c.name,value,date,done:true,accountId,invPay:cid+'~'+im,...(nb?{noBal:1}:{})});
+  if(inv)S.txs.push({id:payId(cid,im,value),type:'pay',desc:'Fatura '+c.name,value,date,done:true,accountId,invPay:cid+'~'+im,...(nb?{noBal:1}:{})});
   else{const r=byId(S.txs,id),{virtual,...b}=t,n={...b,value,accountId,done:true,doneDate:date,...(nb?{noBal:1}:{})};if(r)Object.assign(r,n);else S.txs.push(n)}
   const d=t.debtId&&debt(t.debtId);doneSave(d&&d.id&&debtBal(d)<.005?'Dívida quitada. Parabéns!':inn?'Recebimento registrado.':'Pagamento registrado.',un);
  };
@@ -1886,6 +1916,7 @@ function formSettings(){
 // e a data de publicação. Não depende de ninguém lembrar de trocar um número.
 /* HISTÓRICO DE VERSÕES: para lançar uma nova, copie um bloco, cole NO TOPO e edite. O primeiro da lista é a versão atual. */
 const VERSOES=[
+ {v:'1.17',d:'27/12/2026',m:['O Painel avisa quando uma fatura foi paga mais de uma vez e deixa excluir o pagamento repetido','Fatura já paga não pode ser paga de novo, e o mesmo pagamento feito em dois aparelhos vira um só','Ao lançar algo igual ao que já existe, o app pergunta antes de repetir']},
  {v:'1.16',d:'27/12/2026',m:['Nova animação ao pagar, receber, transferir, sincronizar e restaurar backup (desliga em Ajustes › Animações)']},
  {v:'1.15',d:'27/12/2026',m:['Conta que se repete ou parcelada: ao mudar o valor de um mês, os próximos também mudam (dá para escolher "Só esta"). Os meses anteriores e o que já foi pago ficam como estavam','Editar repetição também atualiza os próximos meses que já tinham sido alterados']},
  {v:'1.14',d:'26/12/2026',m:['Editar lançamento: agora mostra se é gasto, entrada ou transferência, e dá para trocar']},
