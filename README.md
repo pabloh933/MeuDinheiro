@@ -37,6 +37,14 @@ No mesmo aparelho, use um perfil de navegador para cada pessoa.
 - **Plano para quitar** é uma estimativa. Usa as taxas que você informou e não inclui multas nem tarifas.
 - **Juros do saldo com juros**: o app aplica os juros a cada mês no aniversário da dívida. Um pagamento feito exatamente nesse dia é descontado antes dos juros do mês. Se o seu banco cobra os juros primeiro, o saldo do app pode ficar um mês de juros abaixo; use "Corrigir saldo" para acertar.
 
+## Balancete do dia
+
+Em **Painel › Balancete de hoje** ou **Extrato › Balancete do dia**. Mostra o saldo anterior, o que entrou, o que saiu e o saldo do dia, no total e por conta. Digite quanto tem de verdade em cada conta e salve: o app diz se bateu, quanto sobrou ou quanto faltou.
+
+- A diferença é recalculada sempre. Se um lançamento antigo mudar, o dia que batia deixa de bater.
+- O valor conferido fica na própria conta, no campo `cf_AAAA-MM-DD`, e vai para a nuvem e para o backup.
+- Compra no cartão só entra no dia em que a fatura é paga.
+
 ## Importar extrato
 
 Aceita arquivos **OFX** e **CSV** baixados do site ou do app do banco. Antes de gravar, o app mostra cada linha, marca as repetidas e reconhece contas que você já tinha anotado. Confira a coluna e o sinal dos valores no CSV, porque cada banco usa um formato.

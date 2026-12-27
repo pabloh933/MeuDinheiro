@@ -482,6 +482,10 @@ b.n[style],.panel>header>b.n{font-family:var(--mono);letter-spacing:-.05em}.pbar
 @keyframes wprog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(max-width:480px){#welcome h1{font-size:34px}#welcome .w-logo{width:104px;height:104px}}
 @media(prefers-reduced-motion:reduce){#welcome,#welcome *{animation:none!important;transition:none!important}#welcome .w-bar{display:none}}
+/* Balancete do dia */
+.panel>.pad+.li:last-child{border-radius:0 0 var(--r3) var(--r3)}#sheet .bdH{margin-bottom:14px}#sheet .bdH input{width:auto;flex:1;max-width:220px;text-align:center}#sheet .bd~h3,#sheet .kpi+h3{margin:22px 0 10px}#sheet .kpi+h3{margin-top:4px}
+.bd{padding:16px;border-radius:var(--r2);background:var(--sunk);margin-bottom:12px;display:grid;gap:10px}.bd dl{margin:0;display:grid;gap:5px;font-size:14px}.bd dl>div{display:flex;justify-content:space-between;gap:12px}.bd dt{color:var(--mute)}.bd dd{margin:0;font-variant-numeric:tabular-nums;font-family:var(--mono);letter-spacing:-.045em}.bd .t{border-top:1px dashed var(--line2);padding-top:7px;font-weight:600}.bd .t dt{color:var(--ink)}
+.bdI{align-items:flex-end}.bdI .f{flex:1;margin:0;min-width:0}.bdI .btn{flex:none}.bdW{color:var(--red)}#sheet tr.on td{background:var(--blue-bg)}#sheet td .lnk{font:inherit;color:var(--blue);background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:underline}
 .fc{margin-top:18px;border-top:1px solid var(--line2)}.fc>summary{display:flex;align-items:center;gap:10px;padding:14px 0 6px;cursor:pointer;list-style:none;min-height:44px}.fc>summary::-webkit-details-marker{display:none}.fc>summary h3{margin:0;font-size:15px;flex:1}.fc>summary .i{transition:transform .2s}.fc[open]>summary .i{transform:rotate(180deg)}</style>
 <script>try{if(localStorage.getItem('md_welcome')==='0')document.documentElement.classList.add('nowelcome')}catch(e){}</script>
 </head>
@@ -762,6 +766,8 @@ function migrate(){
  if(!S.meta||typeof S.meta!=='object')S.meta={};
  if(!S.meta.seeded){Object.entries(CATS0).forEach(([type,l])=>l.forEach(([k,name])=>{if(!byId(S.cats,'c_'+k))S.cats.push({id:'c_'+k,type,name})}));S.meta.seeded=1}
 }
+// Conferência do balancete: fica na própria conta, um campo por dia (cf_AAAA-MM-DD = valor contado).
+const CFK=/^cf_\d{4}-\d{2}-\d{2}$/;
 // Ids entram no HTML; só aceita o formato que o app gera.
 const okId=s=>/^[\w-]{1,80}$/.test(s);
 const NUMS={txs:['value'],rules:['value'],debts:['parcel'],cards:['limit','close','due'],budgets:['value'],goals:['target']};
@@ -773,6 +779,7 @@ function recOk(l,x){
  if(l==='txs'&&(!D.test(x.date)||!['in','out','move','save','unsave','pay'].includes(x.type)||(x.inv&&!/^\d{4}-\d{2}$/.test(x.inv))||(x.doneDate&&!D.test(x.doneDate))||(x.type==='pay'&&!/^[\w-]+~\d{4}-\d{2}$/.test(x.invPay))))return false;
  if(l==='rules'&&(!D.test(x.start)||!FREQ[x.freq]||!['in','out'].includes(x.type)))return false;
  if(l==='debts'&&(!D.test(x.first)||!['parcel','open'].includes(x.kind)||(x.kind==='open'&&!D.test(x.date))))return false;
+ if(l==='accounts'&&Object.entries(x).some(([k,v])=>k.startsWith('cf_')&&v!=null&&(!CFK.test(k)||typeof v!=='number'||!Number.isFinite(v))))return false;
  if(l==='cards'&&!(x.close>=1&&x.close<=31&&x.due>=1&&x.due<=31))return false;
  return true;
 }
@@ -959,7 +966,7 @@ function vPainel(){
  ${S.accounts.length?'':`<section class="panel"><header><h2>Comece por aqui</h2></header><div class="pad steps"><button type="button" onclick="formAcc()">${ico('bank')}<b>1. Cadastre uma conta</b><span class="mute">O banco e o saldo de hoje.</span></button><button type="button" onclick="formTx({done:false})">${ico('cal')}<b>2. Lance as contas fixas</b><span class="mute">Aluguel, luz, internet e salário.</span></button><button type="button" onclick="formDebt()">${ico('chain')}<b>3. Anote suas dívidas</b><span class="mute">E veja o plano para quitar.</span></button></div></section>`}
  ${alertsHTML(late)}<div class="bento">${tile('bank','','Saldo hoje',bal,plural(liveAcc().filter(a=>!a.skip).length,'conta somada','contas somadas'),"navTo('extrato')")}${tile('minus','orange','A pagar no mês',out,late.length?`<span class="red">${plural(late.length,'conta atrasada','contas atrasadas')}</span>`:'nada atrasado',"billF='out';month=today().slice(0,7);navTo('contas')")}${tile('up','green','A receber no mês',inn,'já recebido: '+`<span class="n">${brl(ms.i)}</span>`,"billF='in';month=today().slice(0,7);navTo('contas')")}${tile('chain','brown','Total em dívidas',debts,S.debts.filter(d=>debtBal(d)>0).length?plural(S.debts.filter(d=>debtBal(d)>0).length,'dívida aberta','dívidas abertas'):'nenhuma dívida',"navTo('dividas')")}
  <section class="panel w8"><header><h2>Saldo nos próximos 30 dias</h2></header><div class="pad">${areaHTML()}${forecastHTML()}</div></section>
- <section class="panel w4"><header><h2>Saldos</h2><div class="row">${liveAcc().length>1?sbtn('Transferir','formTransfer()','swap'):''}${sbtn('Nova conta','formAcc()','plus')}</div></header>${liveAcc().length?liveAcc().map(a=>`<button type="button" class="li" onclick="formAcc('${a.id}')"><span>${ico('bank')}</span><span class="grow"><b>${esc(a.name)}</b><span class="small mute" style="display:block">${KINDS[a.kind]||''}${a.skip?' · fora do total':''}</span></span><b class="n ${balance(a.id)<0?'red':''}">${brl(balance(a.id))}</b></button>`).join(''):empty('Nenhuma conta ainda.')}</section>
+ <section class="panel w4"><header><h2>Saldos</h2><div class="row">${liveAcc().length>1?sbtn('Transferir','formTransfer()','swap'):''}${sbtn('Nova conta','formAcc()','plus')}</div></header>${liveAcc().length?liveAcc().map(a=>`<button type="button" class="li" onclick="formAcc('${a.id}')"><span>${ico('bank')}</span><span class="grow"><b>${esc(a.name)}</b><span class="small mute" style="display:block">${KINDS[a.kind]||''}${a.skip?' · fora do total':''}</span></span><b class="n ${balance(a.id)<0?'red':''}">${brl(balance(a.id))}</b></button>`).join(''):empty('Nenhuma conta ainda.')}${liveAcc().length?`<button type="button" class="li" onclick="formDay()"><span>${ico('check')}</span><span class="grow"><b>Balancete de hoje</b><span class="small mute" style="display:block">Saldo anterior, entradas e saídas</span></span>${dayTag(T)}</button>`:''}</section>
  <section class="panel w6"><header><h2>Próximos 7 dias</h2></header>${(l=>l.length?l.slice(0,8).map(billRow).join(''):empty('Nada para pagar ou receber.'))(pendings(addDays(T,7)).filter(t=>t.date>=T))}</section>
  <section class="panel w6"><header><h2>Orçamento do mês</h2>${sbtn('Ver tudo',"month=today().slice(0,7);navTo('plano')",'right')}</header><div class="pad">${bud.length?bud.map(budBar).join(''):`<div class="empty"><span>Defina quanto quer gastar em cada categoria.</span>${btn('Criar orçamento','formBudget()',{i:'plus'})}</div>`}</div></section></div>`;
 }
@@ -1074,7 +1081,7 @@ function calHTML(l){
 /* ========== Extrato ========== */
 function vExtrato(){
  const opts=opt('','Todas as contas e cartões',exAcc)+(S.accounts.length?`<optgroup label="Contas">${S.accounts.map(a=>opt('a:'+a.id,a.name+(a.off?' (arquivada)':''),exAcc)).join('')}</optgroup>`:'')+(S.cards.length?`<optgroup label="Cartões">${S.cards.map(c=>opt('c:'+c.id,c.name,exAcc)).join('')}</optgroup>`:'');
- return page('Extrato','Tudo o que entrou e saiu',`${btn('Importar','formImport()',{i:'up'})}${liveAcc().length>1?btn('Transferir','formTransfer()',{i:'swap'}):''}${newBtn('Novo lançamento')}`)+`<section class="panel">${monthBar()}<div class="pad g2">${sel('exA','Conta ou cartão',opts,{a:'onchange="exAcc=this.value;render()"'})}${fld('exQ','Buscar',`<input id="exQ" type="search" autocomplete="off" placeholder="Descrição ou categoria" value="${esc(exQ)}" oninput="exQ=this.value;$('#exL').innerHTML=exRows()">`)}</div></section><div id="exL">${exRows()}</div>`;
+ return page('Extrato','Tudo o que entrou e saiu',`${btn('Importar','formImport()',{i:'up'})}${liveAcc().length>1?btn('Transferir','formTransfer()',{i:'swap'}):''}${newBtn('Novo lançamento')}`)+`<section class="panel">${monthBar()}<div class="pad g2">${sel('exA','Conta ou cartão',opts,{a:'onchange="exAcc=this.value;render()"'})}${fld('exQ','Buscar',`<input id="exQ" type="search" autocomplete="off" placeholder="Descrição ou categoria" value="${esc(exQ)}" oninput="exQ=this.value;$('#exL').innerHTML=exRows()">`)}</div>${liveAcc().length?`<button type="button" class="li" onclick="formDay()"><span>${ico('check')}</span><span class="grow"><b>Balancete do dia</b><span class="small mute" style="display:block">Confira se o dinheiro bate</span></span>${dayTag(today())}</button>`:''}</section><div id="exL">${exRows()}</div>`;
 }
 function exRows(){
  const[k,id]=exAcc.split(':'),q=plain(exQ),T=today(),D=t=>t.cardId?t.date:eff(t),pool=[...real().filter(t=>t.done&&D(t)<=mEnd('9998-12')),...S.rules.filter(r=>r.cardId).flatMap(r=>ruleOcc(r,'0000',T,haveIds()))],l=pool.filter(t=>D(t).slice(0,7)===month&&(!id||(k==='a'?t.accountId===id&&!t.cardId||t.toId===id:t.cardId===id))&&plain(t.desc+' '+(t.cat?cat(t.cat).name:'')).includes(q)).sort((a,b)=>D(b).localeCompare(D(a)));
@@ -1086,6 +1093,58 @@ const catTxt=t=>t.type==='move'?'Transferência':t.type==='pay'?'Pagamento de fa
 function txRow(t,ctx){
  const e=ctx?effect(t,ctx):0,s=ctx?{type:e>0?'in':'out',value:t.value}:{type:['pay','save','unsave','move'].includes(t.type)?'':t.type,value:t.value};
  return `<tr data-k="${t.id}"><td class="n mute">${dsh(t.cardId?t.date:eff(t))}</td><td class="full"><b>${esc(t.desc)}</b>${t.n?` <span class="mute small">${t.n}/${t.of}</span>`:''}${t.note?`<div class="small mute">${esc(t.note)}</div>`:''}</td><td class="mute">${esc(catTxt(t))}</td><td class="mute">${esc(where(t))}</td><td class="num">${signed(s)}</td><td><div class="row end">${itemMenu(t)}</div></td></tr>`;
+}
+
+/* ========== Balancete do dia ========== */
+// Saldo anterior + entrou − saiu = saldo do dia. A pessoa informa quanto tem de verdade e o app compara.
+// A diferença é sempre recalculada: se alguém mexer num lançamento antigo, o dia deixa de bater.
+const cfGet=(a,d)=>typeof a['cf_'+d]==='number'?a['cf_'+d]:null;
+const cfDiff=(a,d)=>{const v=cfGet(a,d);return v===null?null:cents(v-balance(a.id,d))};
+const cfPrev=(a,d)=>Object.keys(a).filter(k=>CFK.test(k)&&k.slice(3)<d&&cfGet(a,k.slice(3))!==null).map(k=>k.slice(3)).sort().pop()||'';
+const cfTxt=n=>Math.abs(n)<.005?'Bateu':(n>0?'Sobrou ':'Faltou ')+brl(Math.abs(n));
+const cfTag=n=>n===null?'<span class="st">Não conferido</span>':`<span class="st ${Math.abs(n)<.005?'green':'red'} n">${cfTxt(n)}</span>`;
+function daySum(d,ids){let i=0,o=0;S.txs.forEach(t=>{if(eff(t)!==d)return;const n=ids.reduce((k,id)=>k+effect(t,id),0);if(n>0)i+=n;else o-=n});return{i:cents(i),o:cents(o)}}
+// Situação do dia somando as contas: null = nada conferido.
+function dayState(d){const l=liveAcc(),c=l.filter(a=>cfGet(a,d)!==null),bad=c.filter(a=>Math.abs(cfDiff(a,d))>.004);return{n:c.length,of:l.length,bad:bad.length,diff:cents(bad.reduce((n,a)=>n+cfDiff(a,d),0))}}
+const dayTag=d=>{const x=dayState(d);return !x.n?'<span class="st">Não conferido</span>':x.bad?`<span class="st red n">${x.bad>1?x.bad+' contas não batem':cfTxt(x.diff)}</span>`:x.n<x.of?`<span class="st orange">${x.n} de ${x.of} contas</span>`:'<span class="st green">Bateu</span>'};
+function formDay(d){
+ if(!needAcc())return;
+ const T=today();d=/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&d<=T?d:T;
+ const L=liveAcc(),ids=L.filter(a=>!a.skip).map(a=>a.id),Y=addDays(d,-1),x=daySum(d,ids);
+ const block=a=>{
+  const y=daySum(d,[a.id]),b=balance(a.id,d),v=cfGet(a,d),df=cfDiff(a,d),p=cfPrev(a,d),pd=p?cfDiff(a,p):0,nw=df===null?0:cents(df-pd),off=df!==null&&Math.abs(df)>.004,neg=(v??b)<0;
+  const why=!off?'':p&&Math.abs(nw)<.005?`A diferença já vinha de ${dbr(p)}. O movimento deste dia bate.`:p&&Math.abs(pd)>.004?`Em ${dbr(p)} já havia diferença (${cfTxt(pd).toLowerCase()}). O resto é deste dia ou de depois de ${dsh(p)}.`:nw>0?'Há mais dinheiro do que o app mostra. Pode faltar lançar uma entrada.':'Há menos dinheiro do que o app mostra. Pode faltar lançar um gasto.';
+  return `<section class="bd" data-a="${a.id}"><div class="row sp"><b>${esc(a.name)}${a.skip?' <span class="small mute">fora do total</span>':''}</b><span class="bdS" role="status">${cfTag(df)}</span></div>
+  <dl><div><dt>Saldo anterior</dt><dd class="n">${brl(balance(a.id,Y))}</dd></div><div><dt>Entrou</dt><dd class="n green">+ ${brl(y.i)}</dd></div><div><dt>Saiu</dt><dd class="n red">− ${brl(y.o)}</dd></div><div class="t"><dt>Deve ter</dt><dd class="n">${brl(b)}</dd></div></dl>
+  <p class="small mute">${p?`Última conferência antes deste dia: ${dbr(p)}, <span class="n">${cfTxt(pd).toLowerCase()}</span>.`:'Nenhuma conferência antes deste dia.'}</p>
+  <div class="row bdI">${money('dv_'+a.id,a.kind==='din'?'Quanto tem em dinheiro':'Quanto tem de verdade',v===null?'':Math.abs(v),{zero:1})}${btn('Está igual',`dayEqual('${a.id}','${d}')`,{i:'check'})}</div>
+  ${a.kind==='din'?'':`<label class="row small bdN"><input type="checkbox" id="dn_${a.id}" ${neg?'checked':''}> Conta negativa</label>`}
+  ${off?`<p class="small bdW">${why}</p><div class="row wrap">${Math.abs(nw)>.004?sbtn('Lançar '+(nw>0?'entrada':'gasto')+' de '+brl(Math.abs(nw)),`dayFix('${a.id}','${d}')`,'plus'):sbtn('Ver '+dbr(p),`dayGo('${p}')`,'cal')}${p?'':sbtn('Acertar saldo de partida',`dayStart('${a.id}','${d}')`,'edit')}</div>`:''}</section>`};
+ const mv=S.txs.filter(t=>eff(t)===d&&L.some(a=>effect(t,a.id))).map(t=>({t,n:ids.reduce((k,id)=>k+effect(t,id),0)}));
+ const m=d.slice(0,7),end=m===T.slice(0,7)?T:mEnd(m),days=[];for(let k=end;k.slice(0,7)===m;k=addDays(k,-1)){const s=daySum(k,ids);if(k===d||s.i||s.o||dayState(k).n)days.push({k,...s})}
+ openSheet({wide:1,title:'Balancete do dia',sub:esc(fdate(d)),body:`<div class="row sp bdH" data-nodirty>${ibtn('Dia anterior',`dayGo('${Y}')`,'left')}<input type="date" aria-label="Dia" value="${d}" max="${T}" onchange="dayGo(this.value)">${d<T?ibtn('Próximo dia',`dayGo('${addDays(d,1)}')`,'right'):'<span style="width:44px"></span>'}</div>
+ <div class="kpi"><div><small>Saldo anterior</small><b class="n">${brl(totalBal(Y))}</b></div><div><small>Entrou</small><b class="n green">${brl(x.i)}</b></div><div><small>Saiu</small><b class="n red">${brl(x.o)}</b></div><div><small>Saldo do dia</small><b class="n">${brl(totalBal(d))}</b></div></div>
+ <h3>Conferir</h3>${L.map(block).join('')}
+ <h3>Movimento do dia</h3>${mv.length?mv.map(({t,n})=>`<div class="li"><div class="grow"><b>${esc(t.desc)}</b><div class="small mute">${esc(catTxt(t))} · ${esc(where(t))}</div></div>${signed({type:n>0?'in':n<0?'out':'',value:Math.abs(n)||t.value})}</div>`).join(''):'<p class="mute">Nada entrou nem saiu neste dia.</p>'}<p class="small mute" style="margin-top:8px">Compra no cartão só entra no dia em que a fatura é paga.</p>
+ <h3>${esc(fmonth(m))}</h3><div class="tw"><table><thead><tr><th>Dia</th><th>Conferência</th><th class="num">Anterior</th><th class="num">Entrou</th><th class="num">Saiu</th><th class="num">Saldo</th></tr></thead><tbody>${days.map(q=>`<tr ${q.k===d?'class="on"':''}><td><button type="button" class="lnk" onclick="dayGo('${q.k}')">${dsh(q.k)}</button></td><td>${dayTag(q.k)}</td><td class="num n">${brl(totalBal(addDays(q.k,-1)))}</td><td class="num n">${brl(q.i)}</td><td class="num n">${brl(q.o)}</td><td class="num n">${brl(totalBal(q.k))}</td></tr>`).join('')}</tbody></table></div>`,foot:`<button type="button" class="btn" onclick="tryClose()">Fechar</button><button type="button" class="btn pri" data-primary onclick="daySave('${d}')">Salvar conferência</button>`});
+ // Mostra se bate enquanto digita.
+ document.querySelectorAll('#sheet .bd').forEach(e=>e.addEventListener('input',()=>setTimeout(()=>{const v=dayVal(e.dataset.a),t=e.querySelector('.bdS');if(t)t.innerHTML=cfTag(v===null?null:cents(v-balance(e.dataset.a,d)))})));
+}
+function dayVal(id){const i=$('#dv_'+id),n=$('#dn_'+id);return i&&i.value.trim()?cents(num('#dv_'+id)*(n&&n.checked?-1:1)):null}
+function dayEqual(id,d){const b=balance(id,d),n=$('#dn_'+id),i=$('#dv_'+id);if(b<0&&!n){toast('O saldo desta conta está negativo no app. Confira os lançamentos.',true);return}i.value=fmtNum(Math.abs(b));if(n)n.checked=b<0;i.dispatchEvent(new Event('input',{bubbles:true}))}
+async function dayGo(d){if(!okDay(d))return;if(dirty&&!await ask({title:'Sair sem salvar a conferência?',text:'Os valores que você digitou neste dia ainda não foram salvos.',ok:'Sair sem salvar',cancel:'Continuar aqui'})){const i=$('#sheet .bdH input');if(i)i.value=i.defaultValue;return}formDay(d)}
+const okDay=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today();
+function daySave(d){
+ const un=snapshot(),L=liveAcc().filter(a=>$('#dv_'+a.id));let c=0;
+ L.forEach(a=>{const v=dayVal(a.id);if(v===cfGet(a,d))return;c++;if(v===null)delete a['cf_'+d];else a['cf_'+d]=v});
+ if(!c){toast(L.some(a=>cfGet(a,d)!==null)?'Nada mudou na conferência.':'Digite quanto tem em pelo menos uma conta.',true);return}
+ save();render();formDay(d);const x=dayState(d);toast(!x.n?'Conferência removida.':x.bad?'Salvo, mas não bateu.':'Salvo. Bateu.',0,un);
+}
+function dayFix(id,d){const a=acc(id),p=cfPrev(a,d),n=cents(cfDiff(a,d)-(p?cfDiff(a,p):0));formTx({type:n>0?'in':'out',value:Math.abs(n),date:d,done:true,accountId:id})}
+async function dayStart(id,d){
+ const a=acc(id),df=cfDiff(a,d);if(df===null)return;
+ if(!await ask({title:'Acertar o saldo de partida?',text:'O saldo de '+a.name+' muda '+brl(df)+' em todos os dias. Use quando o saldo inicial foi cadastrado errado, não quando faltou um lançamento.',ok:'Acertar'}))return;
+ const un=snapshot();a.initial=cents((Number(a.initial)||0)+df);save();render();formDay(d);toast('Saldo de partida acertado.',0,un);
 }
 
 /* ========== Cartões ========== */
@@ -1742,7 +1801,7 @@ async function pushTestAll(){
 /* ========== Busca rápida ========== */
 function openCmd(){
  const d=$('#cmd');let L=[],on=0;
- const base=[['Novo gasto','minus',()=>formTx()],['Nova entrada','up',()=>formTx({type:'in'})],['Transferência','swap',()=>formTransfer()],['Conta a pagar','cal',()=>formTx({done:false})],['Nova dívida','chain',()=>formDebt()],['Nova meta','target',()=>formGoal()],['Novo cartão','card',()=>formCard()],['Nova conta bancária','bank',()=>formAcc()],['Importar extrato','up',()=>formImport()],['Relatório do mês','doc',()=>formReport()],['Categorias','edit',()=>formCats()],['Ajustes','gear',()=>formSettings()],['Exportar backup','down',()=>backup()]].map(([t,i,f])=>({t,i,f,s:'Ação'}));
+ const base=[['Novo gasto','minus',()=>formTx()],['Nova entrada','up',()=>formTx({type:'in'})],['Transferência','swap',()=>formTransfer()],['Conta a pagar','cal',()=>formTx({done:false})],['Nova dívida','chain',()=>formDebt()],['Nova meta','target',()=>formGoal()],['Novo cartão','card',()=>formCard()],['Nova conta bancária','bank',()=>formAcc()],['Importar extrato','up',()=>formImport()],['Relatório do mês','doc',()=>formReport()],['Balancete do dia','check',()=>formDay()],['Categorias','edit',()=>formCats()],['Ajustes','gear',()=>formSettings()],['Exportar backup','down',()=>backup()]].map(([t,i,f])=>({t,i,f,s:'Ação'}));
  d.innerHTML=`<label class="sr" for="cmdI">Buscar</label><input id="cmdI" autocomplete="off" placeholder="Buscar lançamento, dívida ou ação"><ul role="listbox" id="cmdU"></ul>`;
  const paint=()=>{$('#cmdU').innerHTML=L.map((x,i)=>`<li role="option" data-i="${i}" class="${i===on?'on':''}" aria-selected="${i===on}">${ico(x.i)}<span class="cut">${esc(x.t)}</span><small>${esc(x.s)}</small></li>`).join('')||'<li class="mute">Nada encontrado.</li>';$('#cmdU').children[on]?.scrollIntoView({block:'nearest'})};
  const run=x=>{if(!x)return;d.close();x.f()};
@@ -1764,6 +1823,7 @@ function formSettings(){
 // e a data de publicação. Não depende de ninguém lembrar de trocar um número.
 /* HISTÓRICO DE VERSÕES: para lançar uma nova, copie um bloco, cole NO TOPO e edite. O primeiro da lista é a versão atual. */
 const VERSOES=[
+ {v:'1.12',d:'26/12/2026',m:['Balancete do dia (no Painel, em Saldos, e no Extrato): saldo anterior, o que entrou, o que saiu e o saldo de cada dia','Conferência por conta: informe quanto tem de verdade e o app diz se bateu, quanto sobrou ou quanto faltou','Se um lançamento antigo mudar depois, o dia conferido deixa de bater e o app mostra desde quando vem a diferença']},
  {v:'1.11',d:'23/12/2026',m:['Segurança: o app agora bloqueia scripts e conexões para sites que não sejam os do próprio app e do Firebase','Login: depois de 5 senhas erradas seguidas, o app espera um pouco antes de aceitar outra tentativa','Nuvem: novo registro de atividade de segurança neste aparelho (logins, senhas erradas, backups e registros recusados)','Avisos: o servidor passou a validar os cadastros de aparelho antes de enviar qualquer notificação']},
  {v:'1.10',d:'13/12/2026',m:['Dívida com pessoa: a data "Desde" agora pode ser editada']},
  {v:'1.9',d:'13/12/2026',m:['Dívidas: em Editar dívida agora dá para mudar o valor que ainda falta pagar (antes só em Mais opções › Corrigir saldo)']},
