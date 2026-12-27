@@ -290,6 +290,12 @@ const Cloud = (() => {
     })();
     return busy;
   }
+  // Sincronizar a pedido da pessoa: mostra a animação e diz como terminou.
+  async function syncNow(first) {
+    if (!Proc.start('Sincronizando') && first) toast(first);
+    await sync(); const ok = state === 'ok', t = ok ? 'Tudo sincronizado' : info()[0];
+    if (!await Proc.end(t, !ok)) toast(t + '.', !ok);
+  }
   function plan(ms) { clearTimeout(timer); if (enabled && auth) timer = setTimeout(() => document.hidden ? 0 : sync(), ms); }
   let quick = 0;
   function changed() { if (!auth || !enabled) return; clearTimeout(quick); quick = setTimeout(() => { paint(); if (navigator.onLine) sync(); else set('offline'); }, 1200); }
@@ -313,7 +319,7 @@ const Cloud = (() => {
   function panel() {
     if (!enabled) return openSheet({ title: 'Nuvem', body: '<p>Os dados estão só neste aparelho. Para usar no celular e no computador, quem cuida do app precisa ligar a nuvem no arquivo <b>config.js</b>.</p>', foot: `<button type="button" class="btn" onclick="closeSheet()">Fechar</button>` });
     if (!auth || state === 'login') return loginSheet();
-    openSheet({ title: 'Nuvem', sub: esc(auth.email), body: `<p><b id="clSt" role="status"></b></p><p class="small mute" style="margin-top:8px">O app funciona sem internet. O que mudar é enviado quando a conexão voltar e aparece nos seus outros aparelhos.</p>${segHTML()}`, foot: `<button type="button" class="btn" onclick="Cloud.logout()">Sair da conta</button><button type="button" class="btn pri" data-primary onclick="closeSheet();Cloud.sync()">Sincronizar agora</button>` });
+    openSheet({ title: 'Nuvem', sub: esc(auth.email), body: `<p><b id="clSt" role="status"></b></p><p class="small mute" style="margin-top:8px">O app funciona sem internet. O que mudar é enviado quando a conexão voltar e aparece nos seus outros aparelhos.</p>${segHTML()}`, foot: `<button type="button" class="btn" onclick="Cloud.logout()">Sair da conta</button><button type="button" class="btn pri" data-primary onclick="closeSheet();Cloud.syncNow()">Sincronizar agora</button>` });
     $('#sheet').dataset.live = 1; paint();
   }
   function loginSheet() {
@@ -427,8 +433,8 @@ const Cloud = (() => {
       auth = a; token = j.idToken; tokenEnd = Date.now() + j.expiresIn * 1000;
       keepAuth(); S.meta.syncUid = auth.uid; S.meta.syncMail = auth.email; write(); wait = 0;
       try { navigator.storage.persist().catch(() => {}); } catch (e) {}
-      closeSheet(); toast('Conta conectada. Sincronizando…'); set('off'); await sync();
-      if (state === 'ok') { toast('Tudo sincronizado.'); ask1(); }
+      closeSheet(); set('off'); await syncNow('Conta conectada. Sincronizando…');
+      if (state === 'ok') ask1();
     } catch (e) { b.disabled = false; if (/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(e.code + ' ' + e.message)) Seg.fail(); msg(why(e)); }
   }
   async function reset() {
@@ -477,7 +483,7 @@ const Cloud = (() => {
     const r = await fetch(url, { method: obj ? 'PATCH' : 'DELETE', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await bearer() }, body: obj ? JSON.stringify({ fields: { j: { stringValue: JSON.stringify(obj) } } }) : undefined, signal: AbortSignal.timeout(30000) }).catch(() => { throw err('REDE'); });
     if (!r.ok && !(obj === null && r.status === 404)) throw Object.assign(err('HTTP' + r.status), { http: r.status });
   }
-  return { pushDoc, gate, choose, manage, editP, delP, backToGate, rename, go, start, sync, changed, panel, login, reset, logout, paint, tag, get state() { return state; }, get on() { return enabled && !!auth; }, get enabled() { return enabled; }, pending: () => pendingKeys() };
+  return { pushDoc, gate, choose, manage, editP, delP, backToGate, rename, go, start, sync, syncNow, changed, panel, login, reset, logout, paint, tag, get state() { return state; }, get on() { return enabled && !!auth; }, get enabled() { return enabled; }, pending: () => pendingKeys() };
 })();
 
 /* Só uma aba por vez usa os dados, para uma não apagar o que a outra gravou. */
