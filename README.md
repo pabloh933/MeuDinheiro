@@ -45,6 +45,10 @@ Em **Painel › Balancete de hoje** ou **Extrato › Balancete do dia**. Mostra 
 - O valor conferido fica na própria conta, no campo `cf_AAAA-MM-DD`, e vai para a nuvem e para o backup.
 - Compra no cartão só entra no dia em que a fatura é paga.
 
+## Tela do banco
+
+Em **Painel › Saldos**, toque em uma conta. Mostra o saldo anterior do mês, entradas, saídas, transferências e o saldo depois de cada lançamento. Ao corrigir o saldo, o valor de antes fica em **Ajustes de saldo** (campo `aj_<hora>` na conta).
+
 ## Importar extrato
 
 Aceita arquivos **OFX** e **CSV** baixados do site ou do app do banco. Antes de gravar, o app mostra cada linha, marca as repetidas e reconhece contas que você já tinha anotado. Confira a coluna e o sinal dos valores no CSV, porque cada banco usa um formato.
