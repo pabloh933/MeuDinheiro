@@ -634,8 +634,31 @@ function adoptRecv(from,tot){
   })
  });
 }
+/* Uma pessoa por nome: "FATIMA" e "Fátima" viram uma só, com as compras e os valores a receber das duas.
+   Fica o id mais antigo, para todos os aparelhos chegarem ao mesmo resultado. Os ids que saíram ficam em "ali":
+   se outro aparelho ainda mandar uma compra com um deles, ela vai para a pessoa certa. */
+const shout=n=>/\p{L}{4}/u.test(n)&&n===n.toUpperCase();
+const niceName=n=>shout(n)?n.toLowerCase().replace(/(^|[\s-])(\p{L})/gu,(x,a,b)=>a+b.toUpperCase()):n;
+function fixPeople(){
+ const g=new Map(),to=new Map(),names=new Map();let ch=false;
+ S.people.forEach(p=>{const k=word(p.name)||plain(p.name);if(k)g.set(k,[...(g.get(k)||[]),p])});
+ g.forEach(l=>{
+  if(l.length<2)return;
+  l.sort((a,b)=>a.id<b.id?-1:1);const k=l[0],acc2=n=>(n.normalize('NFD').match(/[\u0300-\u036f]/g)||[]).length;
+  const name=niceName(l.map(p=>p.name).sort((a,b)=>shout(a)-shout(b)||acc2(b)-acc2(a)||(a<b?-1:1))[0]);
+  names.set(k.id,[l.map(p=>p.name),name]);k.name=name;if(l.some(p=>p.nor))k.nor=1;
+  k.ali=[...new Set(l.flatMap(p=>[p.id,...String(p.ali||'').split(' ')]))].filter(i=>i&&i!==k.id).sort().join(' ');
+  const out=new Set(l.slice(1));S.people=S.people.filter(p=>!out.has(p));ch=true;
+ });
+ // Uma vez só: nomes todos em maiúsculas ficam no mesmo padrão dos outros.
+ if(!S.meta.pcase&&S.people.length){S.meta.pcase=1;ch=true;S.people.forEach(p=>{const n=niceName(p.name);if(n!==p.name){names.set(p.id,[[...((names.get(p.id)||[[]])[0]),p.name],n]);p.name=n}})}
+ S.people.forEach(p=>String(p.ali||'').split(' ').forEach(i=>{if(i&&i!==p.id&&!whoOk(i))to.set(i,p.id)}));
+ if(to.size){[...S.txs,...S.rules].forEach(t=>{if(to.has(t.who)){t.who=to.get(t.who);ch=true}if(to.has(t.rw)){t.rw=to.get(t.rw);ch=true}})}
+ names.forEach(([old,n],id)=>S.txs.forEach(t=>{if(t.rw===id&&t.id.startsWith('rcv-'))for(const o of old)if(String(t.desc).startsWith(o+' · ')){t.desc=n+t.desc.slice(o.length);break}}));
+ return ch;
+}
 function syncRecv(){
- const m=S.meta;if(m.recvFrom==='off'||!S.cards.length||!S.people.length)return false;
+ const m=S.meta,fp=fixPeople();if(m.recvFrom==='off'||!S.cards.length||!S.people.length)return fp;
  const T=today();let first=false,ch=false;
  if(!m.recvFrom){
   m.recvFrom=S.cards.map(c=>invOf(c,T)).sort()[0];first=true;
@@ -659,7 +682,7 @@ function syncRecv(){
   S.txs.push({id,type:'in',value:want,desc:p.name+' · '+c.name+' · fatura '+inv.slice(5)+'/'+inv.slice(2,4),note:'Criada sozinha a partir das compras dela no cartão.',accountId:c.accountId||'',done:false,date:invClose(c,inv),cat:cat0,recv:1,rc:cid,ri:inv,rw:who});ch=true;
  });
  if(drop.size)S.txs=S.txs.filter(t=>!drop.has(t));
- return ch||first;
+ return ch||first||fp;
 }
 function formRecv(){
  const T=today(),cur=S.cards.map(c=>invOf(c,T)).sort()[0]||T.slice(0,7),sel0=S.meta.recvFrom||'';
@@ -1224,7 +1247,7 @@ const foldKey=id=>`onclick="togCol('${id}')" onkeydown="if(event.key==='Enter'||
 // Pessoas que dividem os cartões.
 const whoOk=id=>!!id&&S.people.some(p=>p.id===id);
 const personByName=n=>{const k=word(n)||plain(n);return(S.people.find(p=>(word(p.name)||plain(p.name))===k)||{}).id||''};
-const addPerson=n=>{const p={id:'p'+uid(),name:String(n).trim().slice(0,40)};S.people.push(p);return p.id};
+const addPerson=n=>{const p={id:'p'+uid(),name:niceName(String(n).trim().slice(0,40))};S.people.push(p);return p.id};
 function whoGroups(v){const g=new Map();v.list.forEach(t=>{const k=whoOk(t.who)?t.who:'';g.set(k,cents((g.get(k)||0)+signC(t)))});return g}
 // ---- Visual dos cartões e das pessoas ----
 const CARDG=[['#D8BC82','#7F6430'],['#7C9BD0','#2E4170'],['#62AFA8','#21585C'],['#A689C4','#4D3570'],['#DE8F7F','#8A4038'],['#8590A3','#2D3441']];
@@ -1301,7 +1324,7 @@ function savePeople(){
   if(r.dataset.gone){gone.push(id);continue}
   if(!name){if(id)return fail(inp,'Digite o nome ou remova a pessoa.');continue}
   const k=word(name)||plain(name);if(seen.has(k))return fail(inp,'Já existe uma pessoa com esse nome.');seen.add(k);
-  const pc=r.querySelector('.pc'),np={id:id||'p'+uid(),name};if(pc&&!pc.checked)np.nor=1;out.push(np);
+  const pc=r.querySelector('.pc'),was=byId(S.people,id),np={id:id||'p'+uid(),name};if(was&&was.ali)np.ali=was.ali;if(pc&&!pc.checked)np.nor=1;out.push(np);
  }
  const un=snapshot();
  gone.forEach(id=>{S.txs.forEach(t=>{if(t.who===id)delete t.who});S.rules.forEach(r=>{if(r.who===id)delete r.who})});
@@ -1941,6 +1964,7 @@ function formSettings(){
 // e a data de publicação. Não depende de ninguém lembrar de trocar um número.
 /* HISTÓRICO DE VERSÕES: para lançar uma nova, copie um bloco, cole NO TOPO e edite. O primeiro da lista é a versão atual. */
 const VERSOES=[
+ {v:'1.20',d:'27/12/2026',m:['Pessoas que dividem: nomes repetidos com maiúsculas, minúsculas ou acento viram uma pessoa só, com as compras e os valores a receber juntos','Nomes todos em maiúsculas passam para o padrão "Pablo"']},
  {v:'1.19',d:'27/12/2026',m:['Cartões: caixa "Fatura de" alinhada com o resto do painel']},
  {v:'1.18',d:'27/12/2026',m:['Contas › Procurar duplicados: mostra pagamentos e lançamentos repetidos e deixa excluir ou dizer que não é repetido','A fatura do cartão avisa quando foi paga mais de uma vez ou tem compra repetida']},
  {v:'1.17',d:'27/12/2026',m:['O Painel avisa quando uma fatura foi paga mais de uma vez e deixa excluir o pagamento repetido','Fatura já paga não pode ser paga de novo, e o mesmo pagamento feito em dois aparelhos vira um só','Ao lançar algo igual ao que já existe, o app pergunta antes de repetir']},
