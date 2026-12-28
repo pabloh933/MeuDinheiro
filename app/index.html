@@ -483,6 +483,22 @@ b.n[style],.panel>header>b.n{font-family:var(--mono);letter-spacing:-.05em}.pbar
 @keyframes wprog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(max-width:480px){#welcome h1{font-size:34px}#welcome .w-logo{width:104px;height:104px}}
 @media(prefers-reduced-motion:reduce){#welcome,#welcome *{animation:none!important;transition:none!important}#welcome .w-bar{display:none}}
+/* Campo de data e calendário */
+.dtf{position:relative;container-type:inline-size;width:100%}.dtf input[type=date]{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;pointer-events:none}
+.dtb{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 14px;border-radius:15px;background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line);text-align:left;font-size:15px;transition:background .2s,box-shadow .2s}.dtb:hover{box-shadow:inset 0 0 0 1px var(--line2)}.dtb:disabled{opacity:.55;cursor:default}
+.dtb:focus-visible,.dtb[aria-expanded=true]{outline:0;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--blue),0 0 0 4px color-mix(in oklab,var(--blue) 20%,transparent)}.dtf:has([aria-invalid=true]) .dtb{box-shadow:inset 0 0 0 1.5px var(--red)}
+.dtb .i{flex:none;width:19px;height:19px;color:var(--blue)}.dtb span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}.dtb .dl{display:none}.dtb.no span{color:var(--mute)}@container(min-width:290px){.dtb .dl{display:block}.dtb .ds{display:none}}@container(max-width:150px){.dtb{gap:7px;padding-inline:11px}}
+#dpk{width:min(372px,calc(100vw - 24px));border-radius:var(--r4);padding:20px;box-shadow:var(--sh3);overflow:hidden}
+.dph{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}.dph small{color:var(--mute);font-size:12.5px}.dph h2{font-size:21px;letter-spacing:-.02em;line-height:1.25}
+.dpq{display:flex;gap:8px;margin-bottom:12px}.dpq button{flex:1;min-height:40px;border-radius:99px;font-weight:600;font-size:13.5px;box-shadow:inset 0 0 0 1px var(--line2);transition:background .18s}.dpq button:hover:not(:disabled){background:var(--sunk)}.dpq button[aria-pressed=true]{background:var(--blue-bg);color:var(--blue);box-shadow:none}.dpq button:disabled,.dpg button:disabled,.dpm button:disabled{opacity:.3;cursor:default}
+.dpn{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.dpn .dpt{min-height:44px;padding:0 14px;border-radius:99px;font-weight:600;font-size:16px;display:flex;align-items:center;gap:6px}.dpn .dpt:hover{background:var(--sunk)}.dpn .dpt .i{width:16px;height:16px;transition:rotate .2s;rotate:90deg}.dpn .dpt[aria-expanded=true] .i{rotate:-90deg}
+.dpb{height:300px}.dpg{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:26px repeat(6,1fr);height:100%;justify-items:center;align-items:center}.dpg small{font-size:12px;color:var(--mute)}
+.dpg button{position:relative;width:44px;height:44px;max-width:100%;border-radius:50%;font-weight:500;font-size:15px;font-variant-numeric:tabular-nums;transition:background .15s}.dpg button:hover:not(:disabled){background:var(--sunk)}.dpg .hj{box-shadow:inset 0 0 0 1.5px var(--line2);font-weight:700}.dpg .fe::after{content:'';position:absolute;left:50%;bottom:6px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--red)}.dpg .we{color:var(--mute)}
+.dpg button[aria-pressed=true],.dpm button[aria-pressed=true]{background:var(--blue);color:var(--on-blue);box-shadow:none;font-weight:700}.dpg button[aria-pressed=true]::after{background:currentColor}.dpg button:focus-visible,.dpm button:focus-visible,.dpq button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.dpm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:100%;align-content:center}.dpm button{min-height:56px;border-radius:16px;font-weight:600;font-size:15px}.dpm button:hover:not(:disabled){background:var(--sunk)}
+.dpi{min-height:20px;margin:6px 0 10px;font-size:12.5px;color:var(--mute);text-align:center}.dpf{display:flex;gap:8px}.dpf input{flex:1;min-width:0;text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.dtb{min-height:50px;font-size:16px}#dpk{width:100vw;max-width:none;margin:auto 0 0;border-radius:var(--r4) var(--r4) 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom,0px))}}
+@media(prefers-reduced-motion:no-preference){#dpk:not([open]){transform:scale(.94)}@starting-style{#dpk[open]{transform:scale(.94) translateY(10px)}}}@media(prefers-reduced-motion:no-preference) and (max-width:760px){#dpk:not([open]){transform:translateY(60%)}@starting-style{#dpk[open]{transform:translateY(70%)}}}
 /* Animação de processamento: bolinha, cápsula com o texto, visto (ou X) e anéis */
 #proc{position:fixed;inset:0;margin:auto;width:320px;max-width:100vw;height:220px;border:0;padding:0;background:none;overflow:visible;pointer-events:none;--c1:#17935A;--c2:#0A6B3E;transition:opacity .26s,scale .26s var(--ease)}
 #proc[data-s=err]{--c1:#D5443F;--c2:#A32622}#proc[data-s=out]{opacity:0;scale:.9}
@@ -501,7 +517,7 @@ b.n[style],.panel>header>b.n{font-family:var(--mono);letter-spacing:-.05em}.pbar
 @media(max-width:760px){.acr{gap:10px;padding-inline:14px}.acr>span:first-child{display:none!important}.ph:has(.acb){display:grid;gap:12px}.acb .btn{flex:1}}
 button.li.invdup.invdup{border:1px solid color-mix(in oklab,var(--red) 40%,transparent);border-radius:var(--r2);margin:12px 14px;width:calc(100% - 28px);background:color-mix(in oklab,var(--red-bg) 55%,transparent)}.bd .li{padding-inline:0}@media(max-width:760px){.bd .li{flex-wrap:wrap}.bd .li>.btn{margin-left:auto}}
 /* Balancete do dia */
-.panel>.pad+.li:last-child{border-radius:0 0 var(--r3) var(--r3)}#sheet .bdH{margin-bottom:14px}#sheet .bdH input{width:auto;flex:1;max-width:220px;text-align:center}#sheet .bd~h3,#sheet .kpi+h3{margin:22px 0 10px}#sheet .kpi+h3{margin-top:4px}
+.panel>.pad+.li:last-child{border-radius:0 0 var(--r3) var(--r3)}#sheet .bdH{margin-bottom:14px}#sheet .bdH .dtf{flex:1;max-width:330px}#sheet .bdH .dtb{justify-content:center}#sheet .bd~h3,#sheet .kpi+h3{margin:22px 0 10px}#sheet .kpi+h3{margin-top:4px}
 .bd{padding:16px;border-radius:var(--r2);background:var(--sunk);margin-bottom:12px;display:grid;gap:10px}.bd dl{margin:0;display:grid;gap:5px;font-size:14px}.bd dl>div{display:flex;justify-content:space-between;gap:12px}.bd dt{color:var(--mute)}.bd dd{margin:0;font-variant-numeric:tabular-nums;font-family:var(--mono);letter-spacing:-.045em}.bd .t{border-top:1px dashed var(--line2);padding-top:7px;font-weight:600}.bd .t dt{color:var(--ink)}
 .bdI{align-items:flex-end}.bdI .f{flex:1;margin:0;min-width:0}.bdI .btn{flex:none}.bdW{color:var(--red)}#sheet tr.on td{background:var(--blue-bg)}#sheet td .lnk{font:inherit;color:var(--blue);background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:underline}
 .fc{margin-top:18px;border-top:1px solid var(--line2)}.fc>summary{display:flex;align-items:center;gap:10px;padding:14px 0 6px;cursor:pointer;list-style:none;min-height:44px}.fc>summary::-webkit-details-marker{display:none}.fc>summary h3{margin:0;font-size:15px;flex:1}.fc>summary .i{transition:transform .2s}.fc[open]>summary .i{transform:rotate(180deg)}</style>
@@ -519,6 +535,7 @@ button.li.invdup.invdup{border:1px solid color-mix(in oklab,var(--red) 40%,trans
 <dialog id="gate" aria-label="Quem está usando?"></dialog>
 <dialog id="cmd" aria-label="Busca rápida"></dialog>
 <dialog id="view"></dialog>
+<dialog id="dpk" aria-label="Escolher data"></dialog>
 <dialog id="ask"></dialog>
 <div id="toast" popover="manual"></div>
 <div id="proc" popover="manual"></div>
@@ -920,10 +937,65 @@ document.addEventListener('click',e=>{
 
 /* ========== Janelas ========== */
 let dirty=false;
+/* ========== Campo de data ==========
+   O <input type="date"> continua guardando o valor (AAAA-MM-DD); por cima dele vai um botão em português que abre o calendário do app. */
+const MESC=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const relDay=d=>({[today()]:'Hoje',[addDays(today(),-1)]:'Ontem',[addDays(today(),1)]:'Amanhã'})[d]||'';
+const dtShort=d=>{const p=parse(d),y=d.slice(0,4),m=p.getDate()+' '+MESC[p.getMonth()];return y===today().slice(0,4)||relDay(d)?(relDay(d)||cap(p.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')))+', '+m:m+' '+y};
+const dtLong=d=>(relDay(d)?relDay(d)+', ':cap(parse(d).toLocaleDateString('pt-BR',{weekday:'long'}))+', ')+parse(d).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'});
+const dtOk=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&iso(parse(d))===d;
+function dateUp(root){
+ root.querySelectorAll('input[type=date]').forEach(i=>{
+  if(i.dataset.up)return;i.dataset.up=1;i.tabIndex=-1;
+  const w=document.createElement('div'),b=document.createElement('button'),lab=i.getAttribute('aria-label')||(root.querySelector(`label[for="${i.id}"]`)||{}).textContent||'Data',opt=/opcional/i.test(lab);
+  w.className='dtf';b.type='button';b.className='dtb';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-expanded','false');i.replaceWith(w);w.append(i,b);
+  const desc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  const paint=()=>{const v=desc.get.call(i),t=v?dtLong(v):opt?'Sem data':'Escolher data';b.classList.toggle('no',!v);b.innerHTML=ico('cal')+`<span class="dl">${esc(t)}</span><span class="ds">${esc(v?dtShort(v):t)}</span>`;b.setAttribute('aria-label',lab.replace('*','').trim()+': '+t);b.disabled=i.disabled};
+  // Quem troca o valor pelo código também atualiza o texto do botão.
+  Object.defineProperty(i,'value',{configurable:true,get(){return desc.get.call(i)},set(v){desc.set.call(i,v);paint()}});
+  i.addEventListener('input',paint);i.addEventListener('change',paint);i.addEventListener('focus',()=>b.focus());
+  new MutationObserver(paint).observe(i,{attributes:true,attributeFilter:['disabled']});
+  b.onclick=()=>openDate(i,b,lab.replace('*','').replace(/\(opcional\)/i,'').trim(),opt);paint();
+ });
+}
+function openDate(inp,btn,title,opt){
+ const d=$('#dpk'),T=today(),min=inp.min||'1900-01-01',max=inp.max||'2199-12-31',ok=x=>x>=min&&x<=max;
+ let cur=inp.value||(ok(T)?T:max),m=cur.slice(0,7),mode='d';
+ const done=v=>{d.close();if(v!==inp.value){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}};
+ const draw=foc=>{
+  const y=m.slice(0,4),first=parse(m+'-01').getDay(),n=Number(mEnd(m).slice(8)),v=inp.value;let g='';
+  if(mode==='d'){
+   g=['D','S','T','Q','Q','S','S'].map(x=>`<small aria-hidden="true">${x}</small>`).join('')+'<span></span>'.repeat(first);
+   for(let k=1;k<=n;k++){const x=m+'-'+pad(k),h=holiday(x),wd=(first+k-1)%7;g+=`<button type="button" data-d="${x}" class="${x===T?'hj ':''}${h&&h.type==='fer'?'fe ':''}${wd===0||wd===6?'we':''}" aria-pressed="${x===cur&&!!v}" tabindex="${x===cur||(cur.slice(0,7)!==m&&k===1)?0:-1}" aria-label="${esc(fdate(x))}${h?', '+esc(holLabel(h)):''}" ${ok(x)?'':'disabled'}>${k}</button>`}
+   g=`<div class="dpg">${g}</div>`;
+  }else g=`<div class="dpm">${MESC.map((x,k)=>{const q=y+'-'+pad(k+1);return `<button type="button" data-m="${q}" aria-pressed="${q===cur.slice(0,7)}" ${q>=min.slice(0,7)&&q<=max.slice(0,7)?'':'disabled'}>${cap(x)}</button>`}).join('')}</div>`;
+  const fe=mode==='d'?Array.from({length:n},(_,k)=>m+'-'+pad(k+1)).map(x=>[x,holiday(x)]).filter(([,h])=>h&&h.type==='fer').map(([x,h])=>Number(x.slice(8))+' '+holLabel(h)).join(' · '):'';
+  d.innerHTML=`<div class="dph"><div><small>${esc(title)}</small><h2>${v?esc(dtLong(v)):'Escolha o dia'}</h2></div>${ibtn('Fechar',"$('#dpk').close()",'x','bare')}</div>
+  <div class="dpq">${[['Ontem',-1],['Hoje',0],['Amanhã',1]].map(([t,k])=>{const x=addDays(T,k);return `<button type="button" data-q="${x}" aria-pressed="${x===v}" ${ok(x)?'':'disabled'}>${t}</button>`}).join('')}${opt?`<button type="button" data-q="" aria-pressed="${!v}">Sem data</button>`:''}</div>
+  <div class="dpn">${ibtn(mode==='d'?'Mês anterior':'Ano anterior','','left','bare')}<button type="button" class="dpt" aria-expanded="${mode==='m'}" aria-label="${mode==='d'?esc(fmonth(m))+'. Trocar mês e ano':'Voltar aos dias'}">${mode==='d'?esc(fmonth(m)):y}${ico('right')}</button>${ibtn(mode==='d'?'Próximo mês':'Próximo ano','','right','bare')}</div>
+  <div class="dpb">${g}</div><p class="dpi">${esc(fe)}</p>
+  <div class="dpf"><input id="dpT" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" aria-label="Ou digite a data" value=""><button type="button" class="btn pri" id="dpOk">Usar</button></div>`;
+  const [pv,nx]=d.querySelectorAll('.dpn>button:not(.dpt)'),mv=k=>{m=mAdd(m,mode==='d'?k:k*12);draw()};pv.onclick=()=>mv(-1);nx.onclick=()=>mv(1);
+  pv.disabled=mode==='d'?m<=min.slice(0,7):y<=min.slice(0,4);nx.disabled=mode==='d'?m>=max.slice(0,7):y>=max.slice(0,4);
+  d.querySelector('.dpt').onclick=()=>{mode=mode==='d'?'m':'d';draw();d.querySelector('.dpt').focus()};
+  d.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>done(b.dataset.q));d.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>done(b.dataset.d));
+  d.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{m=b.dataset.m;mode='d';draw()});
+  const t=$('#dpT'),use=()=>{const q=t.value.split('/'),x=q.length===3&&q[2].length===4?q[2]+'-'+q[1]+'-'+q[0]:'';if(!dtOk(x)||!ok(x)){t.setAttribute('aria-invalid','true');d.querySelector('.dpi').innerHTML='<span class="red" role="alert">'+(dtOk(x)?'Esta data não pode ser usada aqui.':'Digite a data como 05/01/2027.')+'</span>';t.focus();return}done(x)};
+  t.oninput=()=>{const n=t.value.replace(/\D/g,'').slice(0,8);t.value=[n.slice(0,2),n.slice(2,4),n.slice(4)].filter(Boolean).join('/');t.removeAttribute('aria-invalid')};t.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();use()}};$('#dpOk').onclick=use;
+  if(foc)(d.querySelector(`[data-d="${cur}"]`)||d.querySelector('.dpt')).focus();
+ };
+ d.onkeydown=e=>{
+  const b=e.target.closest('[data-d]');if(!b)return;const k={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];let x=k?addDays(b.dataset.d,k):e.key==='PageUp'||e.key==='PageDown'?(q=>q+'-'+pad(Math.min(Number(b.dataset.d.slice(8)),Number(mEnd(q).slice(8)))))(mAdd(m,e.key==='PageUp'?-1:1)):'';
+  if(!x)return;e.preventDefault();if(!ok(x))return;m=x.slice(0,7);if(!d.querySelector(`[data-d="${x}"]`))draw();d.querySelector(`[data-d="${x}"]`).focus();
+ };
+ d.onclick=e=>{if(e.target===d){const q=d.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)d.close()}};
+ d.onclose=()=>{btn.setAttribute('aria-expanded','false');if(btn.isConnected)btn.focus()};
+ btn.setAttribute('aria-expanded','true');draw();d.showModal();draw(true);
+}
 function openSheet(o){
  const d=$('#sheet');dirty=false;d.className=o.wide?'wide':'';d.dataset.live=o.live?'1':'';
  d.innerHTML=`<header><div class="grow"><h2 id="shT" tabindex="-1">${esc(o.title)}</h2>${o.sub?`<div class="mute small">${o.sub}</div>`:''}</div>${ibtn('Fechar','tryClose()','x','bare')}</header><div class="body">${o.body}</div><footer>${o.foot||''}</footer>`;
- d.setAttribute('aria-labelledby','shT');if(!d.open)d.showModal();d.querySelector('.body').scrollTop=0;
+ dateUp(d);d.setAttribute('aria-labelledby','shT');if(!d.open)d.showModal();d.querySelector('.body').scrollTop=0;
  const first=o.live?null:d.querySelector('.body input:not([type=hidden]),.body textarea');
  if(first&&!first.value&&!first.matches('[role=combobox]')&&matchMedia('(pointer:fine)').matches)first.focus();else $('#shT').focus();
 }
@@ -1965,6 +2037,7 @@ function formSettings(){
 // e a data de publicação. Não depende de ninguém lembrar de trocar um número.
 /* HISTÓRICO DE VERSÕES: para lançar uma nova, copie um bloco, cole NO TOPO e edite. O primeiro da lista é a versão atual. */
 const VERSOES=[
+ {v:'1.22',d:'28/12/2026',m:['Novo campo de data em português, com calendário do app: atalhos Ontem, Hoje e Amanhã, feriados, troca rápida de mês e ano e opção de digitar']},
  {v:'1.21',d:'28/12/2026',m:['Corrigido: ao fechar ou salvar uma janela, o botão do rodapé não estica mais durante a animação']},
  {v:'1.20',d:'27/12/2026',m:['Pessoas que dividem: nomes repetidos com maiúsculas, minúsculas ou acento viram uma pessoa só, com as compras e os valores a receber juntos','Nomes todos em maiúsculas passam para o padrão "Pablo"']},
  {v:'1.19',d:'27/12/2026',m:['Cartões: caixa "Fatura de" alinhada com o resto do painel']},
